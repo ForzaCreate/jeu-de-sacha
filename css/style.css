@@ -136,9 +136,10 @@ html, body {
 @keyframes arrive { from { transform: translateY(60px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 /* Transition entre scènes : un rond qui se ferme puis s'ouvre (piloté par js/engine/transition.js) */
 #fondu { opacity: 1; background: none; transition: none; }
-#ecran-victoire { justify-content: flex-end; padding-bottom: 3vh; background: none; }
+#ecran-victoire { justify-content: center; align-items: flex-end; padding-right: 4vw; background: none; }
+#ecran-victoire .carte { max-width: 460px; }
 #ecran-victoire .carte { padding: 16px 40px; }
-#ecran-victoire .carte h2 { font-size: 40px; margin: 0 0 4px; }
+#ecran-victoire .carte h2 { font-size: 34px; margin: 0 0 4px; }
 #ecran-victoire .carte p { font-size: 22px; margin: 4px 0; }
 #victoire-score { font-size: 34px; margin: 6px 0 2px; }
 

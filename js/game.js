@@ -203,6 +203,7 @@ export class Game {
     this.etat = 'transition';
     await transition.fermer();
     this.hud.montrer(false);
+    montrer('ecran-intro', false);
     await this.changerScene(Victoire);
     const record = Math.max(this.score, +(localStorage.getItem('sacha-record') || 0));
     localStorage.setItem('sacha-record', record);

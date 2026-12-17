@@ -22,26 +22,27 @@ export class Victoire extends Niveau {
     const geo = new THREE.ExtrudeGeometry(forme, { depth: 0.8, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 4, curveSegments: 24 });
     geo.center();
     this.coeur = new THREE.Mesh(geo, toon(0xf0b8ff, { emissive: 0x401050 }));
-    this.coeur.position.set(0, 4.2, -6);
-    this.coeur.scale.setScalar(2.2);
+    this.coeur.position.set(-3.5, 4.5, -6);
+    this.coeur.scale.setScalar(1.4);
     s.add(this.coeur);
     const sol = new THREE.Mesh(new THREE.CircleGeometry(12, 40), toon(0xd6a6f0));
     sol.rotation.x = -Math.PI / 2; s.add(sol);
 
     s.add(this.hero.objet);
-    this.hero.placer(-1.4, 0, 1.5, 0.3);
+    this.hero.placer(-5, 0, 1.5, 0.3);
     this.giga = creerGiga();
-    this.giga.objet.position.set(1.6, 0, 1.2);
+    this.giga.objet.position.set(-2, 0, 1.2);
+    this.giga.objet.scale.setScalar(1.3);
     this.giga.objet.rotation.y = -0.3;
     s.add(this.giga.objet);
-    this.placerCamera(new THREE.Vector3(0, 1.5, 10), new THREE.Vector3(0, 0.6, 0));
+    this.placerCamera(new THREE.Vector3(0, 3.2, 13), new THREE.Vector3(0, 2.4, 0));
     this.confettis = 0;
   }
 
   update(dt) {
     const t = performance.now() / 1000;
     this.coeur.rotation.y = Math.sin(t) * 0.4;
-    this.coeur.scale.setScalar(2.2 + Math.sin(t * 4) * 0.08);
+    this.coeur.scale.setScalar(1.4 + Math.sin(t * 4) * 0.06);
     // Gobo danse (petits sauts)
     this.hero.objet.position.y = Math.abs(Math.sin(t * 4)) * 0.8;
     this.hero.objet.rotation.y = t * 2;
