@@ -97,6 +97,8 @@ export class Game {
     this.hud.montrer(false);
     this.hud.viseur(false);
     await this.changerScene(Titre);
+    const record = +(localStorage.getItem('sacha-record') || 0);
+    $('titre-record').textContent = record ? `Meilleur score : ${record} ⭐` : '';
     montrer('ecran-titre', true);
     montrer('liste-niveaux', false);
     montrer('chargement', false);
@@ -176,6 +178,7 @@ export class Game {
     this.audio.sfx('coup');
     this.audio.voix('aie', 1.4);
     this.hero.modele.etonne(true);
+    this.hero.aie();
     this.hud.message(this.vies > 0 ? 'Aïe ! On réessaie !' : 'Aïe !', 1.6);
     this.attendre(1.7, () => {
       if (this.vies > 0) { this.score = this.scoreDebutNiveau; this.chargerNiveau(this.index); }

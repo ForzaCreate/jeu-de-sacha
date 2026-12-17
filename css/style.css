@@ -147,3 +147,4 @@ html, body {
 #intro-chemin .avenir { opacity: .35; filter: grayscale(1); }
 #intro-chemin .actuel { font-size: 46px; animation: saute .6s ease-in-out infinite alternate; }
 @keyframes saute { to { transform: translateY(-8px) scale(1.1); } }
+#titre-record { margin: -18px 0 18px; font-size: 18px; color: #ffe14d; min-height: 1em; }

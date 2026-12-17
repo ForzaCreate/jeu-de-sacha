@@ -33,12 +33,20 @@ export class Hero {
   placer(x, y, z, direction = Math.PI / 2) {
     this.pos.set(x, y, z);
     this.objet.scale.setScalar(1);
+    this.tournoie = 0;
     this.vel.set(0, 0, 0);
     this.direction = direction;
     this.objet.rotation.y = direction;
     this.auSol = true;
     this.modele.etonne(false);
     this.controle = true;
+  }
+
+  // Gobo est touché : il saute en arrière en tournoyant
+  aie() {
+    this.vel.set(-4, 8, 0);
+    this.auSol = false;
+    this.tournoie = 1.2;
   }
 
   hauteurSol(x, z, yActuel) {
@@ -89,16 +97,19 @@ export class Hero {
 
     // Tourner vers là où il marche
     const vitesse = Math.hypot(this.vel.x, this.vel.z);
-    if (vitesse > 0.5) this.direction = Math.atan2(this.vel.x, this.vel.z);
-    let d = this.direction - this.objet.rotation.y;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.objet.rotation.y += d * Math.min(1, dt * 12);
+    if (!(this.tournoie > 0)) {
+      if (vitesse > 0.5) this.direction = Math.atan2(this.vel.x, this.vel.z);
+      let d = this.direction - this.objet.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.objet.rotation.y += d * Math.min(1, dt * 12);
+    }
 
     // Ombre au sol
     this.modele.ombre.position.y = h - this.pos.y + 0.02;
     const s = Math.max(0.3, 1 - (this.pos.y - h) * 0.12);
     this.modele.ombre.scale.setScalar(0.55 * this.modele.taille * s);
 
+    if (this.tournoie > 0) { this.tournoie -= dt; this.objet.rotation.y += dt * 14; if (this.auSol) this.vel.x *= 0.9; }
     this.modele.anim(dt, { vitesse, enLair: !this.auSol, vy: this.vel.y });
   }
 
