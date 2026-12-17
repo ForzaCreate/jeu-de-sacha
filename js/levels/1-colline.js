@@ -8,6 +8,7 @@ import { GEOS as G } from '../models/personnages.js';
 // Défi : avancer jusqu'à la maison (dans Scratch : D pour avancer, Q pour reculer).
 export class Colline extends Niveau {
   static titre = 'La colline';
+  static icone = '🏡';
   static consigne = 'Avance avec <b>D</b> (et recule avec <b>Q</b>) jusqu’à la maison orange !<br>Les flèches marchent aussi.';
   static musique = 'calme';
 
@@ -114,6 +115,8 @@ export class Colline extends Niveau {
 
   demarrer() { this.objectif('Va jusqu’à la maison →'); }
 
+  detruire() { this.hero.objet.scale.setScalar(1); super.detruire(); }
+
   update(dt) {
     const h = this.hero;
     this.fleche.position.y = this.hauteur(31.5) + 3.2 + Math.sin(this.temps * 4) * 0.3;
@@ -125,7 +128,13 @@ export class Colline extends Niveau {
       h.controle = false;
       this.audio.sfx('porte');
       this.fx.jet(new THREE.Vector3(33.5, h.pos.y + 1, 0), { n: 30, couleurs: [0x8eb4bf, 0xffffff, 0xffe14d] });
+      this.entre = true;
       this.gagner();
+    }
+    // Gobo rapetisse en passant la porte, comme s'il entrait dans la maison
+    if (this.entre) {
+      const k = Math.max(0, h.objet.scale.x - dt * 1.2);
+      h.objet.scale.setScalar(k);
     }
   }
 }

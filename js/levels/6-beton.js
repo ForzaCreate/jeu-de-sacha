@@ -8,6 +8,7 @@ import { GEOS as G, creerBouteille } from '../models/personnages.js';
 // Gobo doit les attraper. Si une bouteille touche le sol : perdu. 10 bouteilles = gagné.
 export class Beton extends Niveau {
   static titre = 'La pluie de jus d’orange';
+  static icone = '🧃';
   static consigne = 'Attrape <b>10 bouteilles de jus d’orange</b> avant qu’elles touchent le sol !<br>Bouge avec <b>Q</b> et <b>D</b>.';
   static musique = 'beton';
 
@@ -70,7 +71,7 @@ export class Beton extends Niveau {
     this.cible.visible = true;
     this.tombe = true;
     // Comme Scratch (4 pas à chaque image) au début, puis de plus en plus vite.
-    this.vitesse = 4.2 + this.attrapees * 0.35;
+    this.vitesse = Math.min(5.4, 4.2 + this.attrapees * 0.15);
   }
 
   update(dt) {

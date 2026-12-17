@@ -9,6 +9,7 @@ import { GEOS as G, creerZombie, creerBoss, creerSoleil } from '../models/person
 // (15 points de vie : 15 clics). Si un zombie ou le boss touche Gobo : perdu.
 export class Ville extends Niveau {
   static titre = 'La ville des zombies';
+  static icone = '🧟';
   static consigne = '<b>Clique sur les zombies</b> avant qu’ils touchent Gobo.<br>Puis bats le <b>boss zombie</b> (15 clics) !';
   static musique = 'ville';
   static clics = true;

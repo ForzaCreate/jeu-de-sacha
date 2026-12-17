@@ -8,6 +8,7 @@ import { GEOS as G, creerTambour } from '../models/personnages.js';
 // il faut sauter par-dessus avec Espace. Si un tambour touche Gobo : perdu.
 export class Volcan extends Niveau {
   static titre = 'Le volcan';
+  static icone = '🌋';
   static consigne = 'Appuie sur <b>Espace</b> pour sauter par-dessus les <b>10 tambours</b> !';
   static musique = 'volcan';
 
@@ -86,9 +87,10 @@ export class Volcan extends Niveau {
   lancerTambour() {
     // Les premiers tambours vont un peu moins vite, puis comme dans Scratch (tout l'écran en 1 s).
     this.dureeTraversee = Math.max(1.0, 1.6 - this.passes * 0.07);
-    this.tambour.objet.position.set(13, 0, this.hero.pos.z);
+    this.tambour.objet.position.set(10.5, 0, this.hero.pos.z);
     this.tambour.objet.visible = true;
     this.enRoute = true;
+    this.prepare = 0.45; // le tambour tremble un instant avant de foncer : on a le temps de le voir
     this.compteDejaFait = false;
     this.audio.sfx('tambour');
   }
@@ -107,7 +109,13 @@ export class Volcan extends Niveau {
 
     if (!this.enRoute) return;
     const t = this.tambour;
-    const vitesse = 26 / this.dureeTraversee;
+    if (this.prepare > 0) {
+      this.prepare -= dt;
+      t.roule.rotation.z = Math.sin(this.temps * 40) * 0.12;
+      t.objet.position.z = this.hero.pos.z;
+      return;
+    }
+    const vitesse = 24 / this.dureeTraversee;
     t.objet.position.x -= vitesse * dt;
     t.roule.rotation.z += (vitesse / 0.55) * dt;
     if (Math.random() < 0.3) this.fx.jet(new THREE.Vector3(t.objet.position.x + 0.5, 0.1, t.objet.position.z), { n: 1, couleurs: [0x888888, 0x5a4a4a], vitesse: 1, haut: 1, vie: 0.5, taille: 1 });

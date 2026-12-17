@@ -141,3 +141,9 @@ html, body {
 #ecran-victoire .carte h2 { font-size: 40px; margin: 0 0 4px; }
 #ecran-victoire .carte p { font-size: 22px; margin: 4px 0; }
 #victoire-score { font-size: 34px; margin: 6px 0 2px; }
+
+#intro-chemin { font-size: 30px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+#intro-chemin i { font-style: normal; color: #9fe6ff; opacity: .6; font-size: 22px; }
+#intro-chemin .avenir { opacity: .35; filter: grayscale(1); }
+#intro-chemin .actuel { font-size: 46px; animation: saute .6s ease-in-out infinite alternate; }
+@keyframes saute { to { transform: translateY(-8px) scale(1.1); } }

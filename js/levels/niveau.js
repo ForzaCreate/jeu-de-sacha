@@ -7,6 +7,7 @@ import { nettoyer, ciel } from '../engine/materials.js';
 // puis l'ajouter dans la liste de js/levels/index.js. C'est tout !
 export class Niveau {
   static titre = 'Sans nom';
+  static icone = '⭐';       // petite image sur le chemin des défis
   static consigne = '';
   static musique = 'calme';
   static clics = false;   // true = on vise avec la souris (affiche le viseur)

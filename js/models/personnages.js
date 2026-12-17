@@ -318,16 +318,17 @@ const texTambour = () => texCanvas(256, 128, (g, w, h) => {
 });
 let matTambour = null;
 export function creerTambour() {
-  if (!matTambour) { matTambour = toon(0xffffff, {}); matTambour = new THREE.MeshToonMaterial({ map: texTambour(), gradientMap: toon(0).gradientMap }); matTambour.userData.partage = true; }
+  if (!matTambour) { matTambour = new THREE.MeshToonMaterial({ map: texTambour(), gradientMap: toon(0).gradientMap }); matTambour.userData.partage = true; }
+  // Le tambour est couché : son axe va de l'avant vers l'arrière, pour pouvoir rouler vers Gobo.
   const racine = new THREE.Group();
   const roule = new THREE.Group(); racine.add(roule);
   roule.position.y = 0.55;
   const fut = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 1.3, 20, 1, true), matTambour);
-  fut.rotation.z = Math.PI / 2;
+  fut.rotation.x = Math.PI / 2;
   roule.add(fut);
-  const peau = mesh(G.cyl, toon(0xf3dfb0), 0.66, 0, 0, roule); peau.scale.set(0.56, 0.04, 0.56); peau.rotation.z = Math.PI / 2;
-  const fond = mesh(G.cyl, toon(0x7a3b12), -0.66, 0, 0, roule); fond.scale.set(0.43, 0.04, 0.43); fond.rotation.z = Math.PI / 2;
-  const cercle = mesh(G.toreO, toon(0xb0b0b8), 0.62, 0, 0, roule); cercle.scale.setScalar(0.55); cercle.rotation.y = Math.PI / 2;
+  const peau = mesh(G.cyl, toon(0xf3dfb0), 0, 0, 0.66, roule); peau.scale.set(0.56, 0.04, 0.56); peau.rotation.x = Math.PI / 2;
+  const fond = mesh(G.cyl, toon(0x7a3b12), 0, 0, -0.66, roule); fond.scale.set(0.43, 0.04, 0.43); fond.rotation.x = Math.PI / 2;
+  const cercle = mesh(G.toreO, toon(0xb0b0b8), 0, 0, 0.62, roule); cercle.scale.setScalar(0.55);
   const sh = ombre(0.7); racine.add(sh);
   return { objet: racine, roule, ombre: sh, rayon: 0.55 };
 }

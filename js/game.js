@@ -127,6 +127,9 @@ export class Game {
     this.hud.boss(null);
     this.hud.viseur(false);
     $('intro-numero').textContent = `Niveau ${i + 1}`;
+    // Le chemin des défis : ceux déjà réussis, celui d'aujourd'hui, ceux qui restent
+    $('intro-chemin').innerHTML = NIVEAUX.map((L, k) =>
+      `<span class="${k < i ? 'fait' : k === i ? 'actuel' : 'avenir'}">${k < i ? '✅' : L.icone}</span>`).join('<i>›</i>');
     $('intro-titre').textContent = N.titre;
     $('intro-consigne').innerHTML = N.consigne;
     montrer('ecran-intro', true);

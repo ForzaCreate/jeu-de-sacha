@@ -8,6 +8,7 @@ import { GEOS as G, creerGiga } from '../models/personnages.js';
 // Défi : aller voir Giga. Gobo s'étonne : « Un voleur a volé ! »
 export class Maison extends Niveau {
   static titre = 'Dans la maison';
+  static icone = '📚';
   static consigne = 'Va voir <b>Giga</b> au fond de la pièce.';
   static musique = 'calme';
 

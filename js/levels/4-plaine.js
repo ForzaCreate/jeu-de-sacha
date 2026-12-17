@@ -8,6 +8,7 @@ import { GEOS as G, creerGiga } from '../models/personnages.js';
 // il faut cliquer dessus 10 fois.
 export class Plaine extends Niveau {
   static titre = 'La plaine';
+  static icone = '🌾';
   static consigne = 'Giga file partout ! <b>Clique sur elle 10 fois</b> avec la souris.';
   static musique = 'plaine';
   static clics = true;
@@ -46,7 +47,7 @@ export class Plaine extends Niveau {
 
     // Gobo à gauche
     s.add(this.hero.objet);
-    this.hero.placer(-8, 0, 3, Math.PI / 2);
+    this.hero.placer(-6, 0, 0, Math.PI / 2);
     this.hero.reglages({ limites: { minX: -12, maxX: 12, minZ: -14, maxZ: 5 }, profondeur: true });
     this.placerCamera(new THREE.Vector3(0, 6, 14), new THREE.Vector3(0, 1, -3));
   }
