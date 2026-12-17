@@ -1,0 +1,280 @@
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { Input } from './engine/input.js';
+import { Audio } from './engine/audio.js';
+import { Hud } from './engine/hud.js';
+import { Particules } from './engine/fx.js';
+import { transition } from './engine/transition.js';
+import { Hero } from './hero.js';
+import { NIVEAUX } from './levels/index.js';
+import { Titre } from './scenes/titre.js';
+import { Victoire } from './scenes/victoire.js';
+
+const $ = (id) => document.getElementById(id);
+const montrer = (id, oui) => $(id).classList.toggle('cache', !oui);
+
+// Le chef d'orchestre : écran titre → niveaux → victoire ou Game over.
+export class Game {
+  constructor(conteneur) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.pixelRatio = Math.min(devicePixelRatio, CONFIG.pixelRatioMax);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    conteneur.appendChild(this.renderer.domElement);
+
+    this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+    this.input = new Input(this.renderer.domElement);
+    this.audio = new Audio();
+    this.hud = new Hud();
+    this.hero = new Hero(this);
+    this.raycaster = new THREE.Raycaster();
+
+    this.etat = 'chargement';
+    this.niveau = null;
+    this.index = 0;
+    this.score = 0;
+    this.scoreDebutNiveau = 0;
+    this.facile = localStorage.getItem('sacha-facile') === '1';
+    this.minuteries = [];
+
+    addEventListener('resize', () => this.redimensionner());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(true); });
+    this.brancherBoutons();
+
+    this.dernier = performance.now();
+    this.stats = { images: 0, temps: 0, fps: 60, bas: 0 };
+    this.renderer.setAnimationLoop((t) => this.image(t));
+  }
+
+  get viesMax() { return this.facile ? CONFIG.viesFacile : CONFIG.viesNormal; }
+
+  // ------------------------------------------------------------ boutons
+  brancherBoutons() {
+    const demarrerSon = () => this.audio.demarrer();
+    $('btn-jouer').onclick = async () => { await demarrerSon(); this.audio.sfx('porte'); this.nouvellePartie(0); };
+    $('btn-niveaux').onclick = () => {
+      const l = $('liste-niveaux');
+      l.classList.toggle('cache');
+      l.innerHTML = '';
+      NIVEAUX.forEach((N, i) => {
+        const b = document.createElement('button');
+        b.textContent = `${i + 1}. ${N.titre}`;
+        b.onclick = async () => { await demarrerSon(); this.nouvellePartie(i); };
+        l.appendChild(b);
+      });
+    };
+    const majFacile = () => { $('btn-facile').textContent = 'Mode facile (3 vies) : ' + (this.facile ? 'oui' : 'non'); };
+    majFacile();
+    $('btn-facile').onclick = () => { this.facile = !this.facile; localStorage.setItem('sacha-facile', this.facile ? '1' : '0'); majFacile(); };
+    $('ecran-intro').onclick = () => this.commencerDefi();
+    $('btn-reprendre').onclick = () => this.pause(false);
+    $('btn-quitter').onclick = () => { montrer('ecran-pause', false); this.afficherTitre(); };
+    $('btn-reessayer').onclick = () => { this.vies = this.viesMax; this.score = this.scoreDebutNiveau; this.chargerNiveau(this.index); };
+    $('btn-recommencer').onclick = () => this.nouvellePartie(0);
+    $('btn-rejouer').onclick = () => this.nouvellePartie(0);
+  }
+
+  // ------------------------------------------------------------ scènes
+  async changerScene(Classe) {
+    const ancien = this.niveau;
+    this.niveau = null;
+    if (ancien) ancien.detruire();
+    this.hud.viderBulles();
+    this.camera.position.set(0, 5, 10);
+    const n = new Classe(this);
+    this.fx = new Particules(n.scene);
+    n.creer();
+    this.niveau = n;
+    if (Classe.musique) this.audio.jouerMusique(Classe.musique);
+    return n;
+  }
+
+  async afficherTitre() {
+    this.etat = 'transition';
+    await transition.fermer(0.4);
+    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-intro', 'ecran-pause']) montrer(e, false);
+    this.hud.montrer(false);
+    this.hud.viseur(false);
+    await this.changerScene(Titre);
+    montrer('ecran-titre', true);
+    montrer('liste-niveaux', false);
+    montrer('chargement', false);
+    this.etat = 'titre';
+    await transition.ouvrir(0.6);
+  }
+
+  nouvellePartie(index) {
+    this.vies = this.viesMax;
+    this.score = 0;
+    this.chargerNiveau(index);
+  }
+
+  async chargerNiveau(i) {
+    if (this.etat === 'transition') return;
+    this.etat = 'transition';
+    await transition.fermer();
+    for (const e of ['ecran-titre', 'ecran-gameover', 'ecran-victoire', 'ecran-pause']) montrer(e, false);
+    this.index = i;
+    this.scoreDebutNiveau = this.score;
+    const N = NIVEAUX[i];
+    await this.changerScene(N);
+    this.hud.montrer(true);
+    this.hud.niveau(`Niveau ${i + 1} / ${NIVEAUX.length} · ${N.titre}`);
+    this.hud.vies(this.vies, this.viesMax);
+    this.hud.score(this.score);
+    this.hud.objectif('');
+    this.hud.boss(null);
+    this.hud.viseur(false);
+    $('intro-numero').textContent = `Niveau ${i + 1}`;
+    $('intro-titre').textContent = N.titre;
+    $('intro-consigne').innerHTML = N.consigne;
+    montrer('ecran-intro', true);
+    // relance l'animation de la carte
+    const carte = $('carte-intro'); carte.style.animation = 'none'; void carte.offsetWidth; carte.style.animation = '';
+    this.etat = 'intro';
+    await transition.ouvrir();
+  }
+
+  commencerDefi() {
+    if (this.etat !== 'intro') return;
+    montrer('ecran-intro', false);
+    this.etat = 'jeu';
+    this.audio.sfx('clic');
+    this.hud.viseur(this.niveau.constructor.clics);
+    this.hud.message('C’est parti !', 1.0);
+    this.niveau.demarrer();
+  }
+
+  ajouterScore(n) { this.score += n; this.hud.score(this.score); }
+
+  niveauReussi() {
+    if (this.etat !== 'jeu') return;
+    this.etat = 'fini';
+    this.hud.viseur(false);
+    this.hud.objectif('');
+    this.audio.sfx('bravo');
+    this.hud.message('Bravo !', 1.8);
+    this.attendre(1.8, () => {
+      if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
+      else this.victoire();
+    });
+  }
+
+  perdreVie() {
+    if (this.etat !== 'jeu') return;
+    this.etat = 'perdu';
+    this.vies--;
+    this.hud.vies(this.vies, this.viesMax);
+    this.hud.viseur(false);
+    this.audio.sfx('coup');
+    this.audio.voix('aie', 1.4);
+    this.hero.modele.etonne(true);
+    this.hud.message(this.vies > 0 ? 'Aïe ! On réessaie !' : 'Aïe !', 1.6);
+    this.attendre(1.7, () => {
+      if (this.vies > 0) { this.score = this.scoreDebutNiveau; this.chargerNiveau(this.index); }
+      else this.gameOver();
+    });
+  }
+
+  async gameOver() {
+    this.etat = 'transition';
+    await transition.fermer(0.4);
+    this.hud.montrer(false);
+    this.audio.arreterMusique();
+    this.audio.voix('perdu', 1.2);
+    this.audio.sfx('rire');
+    $('gameover-score').textContent = `Score : ${this.score} ⭐`;
+    montrer('ecran-gameover', true);
+    this.etat = 'gameover';
+    transition.ouvrir(0.3);
+  }
+
+  async victoire() {
+    this.etat = 'transition';
+    await transition.fermer();
+    this.hud.montrer(false);
+    await this.changerScene(Victoire);
+    const record = Math.max(this.score, +(localStorage.getItem('sacha-record') || 0));
+    localStorage.setItem('sacha-record', record);
+    $('victoire-score').textContent = `Score total : ${this.score} ⭐`;
+    $('victoire-record').textContent = `Meilleur score : ${record} ⭐`;
+    montrer('ecran-victoire', true);
+    this.etat = 'victoire';
+    this.audio.sfx('bravo');
+    await transition.ouvrir();
+  }
+
+  pause(oui) {
+    if (oui && (this.etat === 'jeu' || this.etat === 'intro')) {
+      this.etatAvantPause = this.etat;
+      this.etat = 'pause';
+      montrer('ecran-pause', true);
+    } else if (!oui && this.etat === 'pause') {
+      this.etat = this.etatAvantPause;
+      montrer('ecran-pause', false);
+      this.dernier = performance.now();
+    }
+  }
+
+  attendre(s, fn) { this.minuteries.push({ t: s, fn }); }
+
+  redimensionner() {
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(innerWidth, innerHeight);
+  }
+
+  // ------------------------------------------------------------ boucle (60 fois par seconde)
+  image(t) {
+    const dt = Math.min(0.05, (t - this.dernier) / 1000);
+    this.dernier = t;
+    const inp = this.input;
+
+    // Touches générales
+    if (inp.pressed.has('Escape') || inp.pressed.has('KeyP')) this.pause(this.etat !== 'pause');
+    if (inp.pressed.has('KeyM')) { const m = this.audio.basculerMuet(); this.hud.message(m ? 'Son coupé' : 'Son remis', 0.8); }
+    if (inp.pressed.has('KeyF')) $('fps').classList.toggle('cache');
+    if (this.etat === 'intro' && (inp.pressed.has('Space') || inp.pressed.has('Enter'))) this.commencerDefi();
+    if (this.etat === 'titre' && inp.pressed.has('Enter')) $('btn-jouer').click();
+
+    if (this.etat !== 'pause' && this.niveau) {
+      this.minuteries = this.minuteries.filter((m) => { m.t -= dt; if (m.t <= 0) { m.fn(); return false; } return true; });
+      const n = this.niveau;
+      const enJeu = this.etat === 'jeu';
+      n.tick(dt, enJeu);
+      const estNiveau = NIVEAUX.includes(n.constructor);
+      if (estNiveau) this.hero.update(dt);
+      if (enJeu && inp.clicks.length) {
+        for (const c of inp.clicks) {
+          this.raycaster.setFromCamera(c, this.camera);
+          n.clic(this.raycaster.ray);
+        }
+      }
+      if (this.niveau === n) n.update(dt);
+      if (this.fx) this.fx.update(dt);
+    }
+    this.hud.update(dt, this.camera, inp);
+    this.audio.update();
+    if (this.niveau) this.renderer.render(this.niveau.scene, this.camera);
+    inp.finImage();
+    this.mesurer(dt);
+  }
+
+  // Compte les images par seconde, et baisse la qualité si le PC a du mal.
+  mesurer(dt) {
+    const s = this.stats;
+    s.images++; s.temps += dt;
+    if (s.temps >= 1) {
+      s.fps = Math.round(s.images / s.temps);
+      $('fps').textContent = `${s.fps} i/s · qualité ${this.pixelRatio.toFixed(2)}`;
+      if (s.fps < 50 && this.etat === 'jeu') s.bas++; else s.bas = 0;
+      if (s.bas >= 2 && this.pixelRatio > 0.75) {
+        this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.25);
+        this.renderer.setPixelRatio(this.pixelRatio);
+        s.bas = 0;
+      }
+      s.images = 0; s.temps = 0;
+    }
+  }
+}

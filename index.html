@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mission Arrestation — le jeu de Sacha</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="jeu"></div>
+
+  <!-- Barre du haut pendant le jeu -->
+  <div id="hud" class="cache">
+    <div class="hud-gauche">
+      <div id="hud-vies"></div>
+      <div id="hud-niveau"></div>
+    </div>
+    <div id="hud-objectif"></div>
+    <div class="hud-droite">
+      <div id="hud-score">⭐ 0</div>
+    </div>
+    <div id="hud-boss" class="cache">
+      <div class="boss-nom">ROI ZOMBIE</div>
+      <div class="boss-barre"><div id="hud-boss-vie"></div></div>
+    </div>
+  </div>
+  <div id="bulles"></div>
+  <div id="message" class="cache"></div>
+  <div id="viseur" class="cache"></div>
+  <div id="fps" class="cache"></div>
+
+  <!-- Écran titre -->
+  <div id="ecran-titre" class="ecran">
+    <h1 class="titre-jeu">MISSION<br>ARRESTATION</h1>
+    <p class="sous-titre">un jeu inventé par Sacha</p>
+    <button id="btn-jouer" class="btn-jouer">JOUER</button>
+    <div class="options-titre">
+      <button id="btn-niveaux" class="btn-petit">Choisir un niveau</button>
+      <button id="btn-facile" class="btn-petit">Mode facile : non</button>
+    </div>
+    <div id="liste-niveaux" class="cache"></div>
+    <p class="aide-touches">
+      <b>Z Q S D</b> ou <b>flèches</b> : bouger &nbsp;·&nbsp; <b>Espace</b> : sauter &nbsp;·&nbsp; <b>Clic</b> : toucher Giga et les zombies<br>
+      <b>Échap</b> : pause &nbsp;·&nbsp; <b>M</b> : couper le son
+    </p>
+  </div>
+
+  <!-- Présentation d'un niveau -->
+  <div id="ecran-intro" class="ecran cache">
+    <div class="carte" id="carte-intro">
+      <div id="intro-defi">NOUVEAU DÉFI !</div>
+      <div id="intro-numero">Niveau 1</div>
+      <h2 id="intro-titre">Titre</h2>
+      <p id="intro-consigne">Consigne</p>
+      <p class="clignote">Appuie sur <b>Espace</b> ou clique pour commencer</p>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="ecran-pause" class="ecran cache">
+    <div class="carte">
+      <h2>Pause</h2>
+      <button id="btn-reprendre" class="btn-jouer petit">Reprendre</button>
+      <button id="btn-quitter" class="btn-petit">Retour au titre</button>
+    </div>
+  </div>
+
+  <!-- Game over (comme l'écran de Sacha : bandes violettes) -->
+  <div id="ecran-gameover" class="ecran cache">
+    <div class="bande"></div>
+    <div class="gameover-centre">
+      <div class="gameover-texte">GAME OVER</div>
+      <p id="gameover-score"></p>
+      <div class="boutons">
+        <button id="btn-reessayer" class="btn-jouer petit">Réessayer ce niveau</button>
+        <button id="btn-recommencer" class="btn-petit">Tout recommencer</button>
+      </div>
+    </div>
+    <div class="bande"></div>
+  </div>
+
+  <!-- Victoire (écran cœur) -->
+  <div id="ecran-victoire" class="ecran cache">
+    <div class="carte coeur">
+      <h2>Mission accomplie !</h2>
+      <p>Tous les défis sont réussis. Bravo Gobo !</p>
+      <div id="victoire-score"></div>
+      <div id="victoire-record"></div>
+      <button id="btn-rejouer" class="btn-jouer petit">Rejouer</button>
+    </div>
+  </div>
+
+  <div id="fondu"></div>
+  <div id="chargement" class="ecran">Chargement…</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

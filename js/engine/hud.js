@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+
+const $ = (id) => document.getElementById(id);
+const v = new THREE.Vector3();
+
+// Tout ce qui s'affiche par-dessus la 3D : vies, score, objectif, bulles…
+export class Hud {
+  constructor() {
+    this.el = $('hud');
+    this.bulles = [];
+    this.flottants = [];
+    this.messageTimer = 0;
+  }
+
+  montrer(oui) { this.el.classList.toggle('cache', !oui); if (!oui) this.viderBulles(); }
+
+  vies(n, max) {
+    let s = '';
+    for (let i = 0; i < max; i++) s += i < n ? '❤️' : '<span class="perdue">❤️</span>';
+    $('hud-vies').innerHTML = s;
+  }
+  niveau(texte) { $('hud-niveau').textContent = texte; }
+  objectif(texte) {
+    const o = $('hud-objectif');
+    o.textContent = texte || '';
+    o.style.visibility = texte ? 'visible' : 'hidden';
+  }
+  score(n) { $('hud-score').textContent = '⭐ ' + n; }
+  boss(vie, max) {
+    const b = $('hud-boss');
+    if (vie == null) { b.classList.add('cache'); return; }
+    b.classList.remove('cache');
+    $('hud-boss-vie').style.width = Math.max(0, (vie / max) * 100) + '%';
+  }
+  viseur(oui) { $('viseur').classList.toggle('cache', !oui); this.viseurActif = oui; }
+
+  message(texte, duree = 1.6) {
+    const m = $('message');
+    m.textContent = texte;
+    m.classList.remove('cache');
+    m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
+    this.messageTimer = duree;
+  }
+
+  // Bulle de dialogue au-dessus d'un objet 3D.
+  bulle(objet, texte, duree = 2.5, hauteur = 2) {
+    const d = document.createElement('div');
+    d.className = 'bulle';
+    d.textContent = texte;
+    $('bulles').appendChild(d);
+    this.bulles.push({ d, objet, duree, hauteur });
+  }
+
+  // Texte qui monte et disparaît (« +1 »).
+  flottant(pos, texte, couleur) {
+    const d = document.createElement('div');
+    d.className = 'flottant';
+    d.textContent = texte;
+    if (couleur) d.style.color = couleur;
+    $('bulles').appendChild(d);
+    this.flottants.push({ d, pos: pos.clone(), vie: 0.9 });
+  }
+
+  viderBulles() {
+    for (const b of this.bulles) b.d.remove();
+    for (const f of this.flottants) f.d.remove();
+    this.bulles = []; this.flottants = [];
+    $('message').classList.add('cache');
+  }
+
+  update(dt, camera, input) {
+    if (this.messageTimer > 0) {
+      this.messageTimer -= dt;
+      if (this.messageTimer <= 0) $('message').classList.add('cache');
+    }
+    const w = innerWidth, h = innerHeight;
+    this.bulles = this.bulles.filter((b) => {
+      b.duree -= dt;
+      if (b.duree <= 0) { b.d.remove(); return false; }
+      b.objet.getWorldPosition(v); v.y += b.hauteur;
+      v.project(camera);
+      b.d.style.left = ((v.x + 1) / 2) * w + 'px';
+      b.d.style.top = ((1 - v.y) / 2) * h + 'px';
+      return true;
+    });
+    this.flottants = this.flottants.filter((f) => {
+      f.vie -= dt;
+      if (f.vie <= 0) { f.d.remove(); return false; }
+      v.copy(f.pos).project(camera);
+      f.d.style.left = ((v.x + 1) / 2) * w + 'px';
+      f.d.style.top = ((1 - v.y) / 2) * h + 'px';
+      return true;
+    });
+    if (this.viseurActif && input) {
+      const s = $('viseur').style;
+      s.left = input.mouse.px + 'px'; s.top = input.mouse.py + 'px';
+    }
+  }
+}
