@@ -79,7 +79,7 @@ export class Volcan extends Niveau {
   }
 
   demarrer() {
-    this.objectif('Tambours : 0 / 10');
+    this.objectif('Tambours : 0 / 10  ·  Espace = sauter');
     this.apres(1, () => this.audio.voix('esquiver')); // « Esquiver » enregistré par Sacha
     this.apres(3, () => this.lancerTambour());       // dans Scratch : 5 s d'attente
   }
@@ -105,6 +105,12 @@ export class Volcan extends Niveau {
     if (this.braises <= 0) {
       this.braises = 0.12;
       this.fx.jet(this.cratere, { n: 3, couleurs: [0xffd000, 0xff6a00, 0xff2a00], vitesse: 6, gravite: 6, vie: 3, taille: 6, haut: 12 });
+    }
+
+    // bulles de lave qui éclatent de chaque côté du chemin
+    if (Math.random() < dt * 6) {
+      const z = Math.random() < 0.5 ? -3.5 - Math.random() * 4 : 3.2 + Math.random() * 3;
+      this.fx.jet(new THREE.Vector3(-12 + Math.random() * 24, -0.5, z), { n: 4, couleurs: [0xffd000, 0xff6a00], vitesse: 1.2, gravite: 8, haut: 3, vie: 0.6, taille: 1.2 });
     }
 
     if (!this.enRoute) return;
@@ -133,7 +139,7 @@ export class Volcan extends Niveau {
       this.passes++;
       this.ajouterScore(1, new THREE.Vector3(this.hero.pos.x, this.hero.pos.y + 2.2, this.hero.pos.z));
       this.audio.sfx('point');
-      this.objectif(`Tambours : ${this.passes} / 10`);
+      this.objectif(`Tambours : ${this.passes} / 10  ·  Espace = sauter`);
     }
     if (t.objet.position.x < -14) {
       this.enRoute = false;

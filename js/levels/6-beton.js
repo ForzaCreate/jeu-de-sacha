@@ -57,7 +57,7 @@ export class Beton extends Niveau {
   }
 
   demarrer() {
-    this.objectif('Bouteilles : 0 / 10');
+    this.objectif('Bouteilles : 0 / 10  ·  Q ← → D');
     this.audio.voix('jus-d-orange'); // enregistré par Sacha
     this.apres(2, () => this.lancerBouteille(0));
   }
@@ -91,7 +91,7 @@ export class Beton extends Niveau {
       this.audio.sfx('point');
       this.fx.jet(b.position, { n: 18, couleurs: [0xffa51e, 0xffd36b, 0xffffff], vitesse: 3 });
       this.ajouterScore(1, b.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
-      this.objectif(`Bouteilles : ${this.attrapees} / 10`);
+      this.objectif(`Bouteilles : ${this.attrapees} / 10  ·  Q ← → D`);
       if (this.attrapees >= 10) this.apres(0.5, () => this.gagner());
       else this.lancerBouteille(-10 + Math.random() * 20); // x au hasard, comme dans Scratch
       return;

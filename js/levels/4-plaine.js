@@ -98,6 +98,13 @@ export class Plaine extends Niveau {
       g.objet.rotation.y = Math.atan2(dx, dz);
       vitesse = Math.hypot(dx, dz) / this.dureeGlisse;
       if (k >= 1) this.nouvelleCible();
+      // petite traînée d'étincelles derrière Giga
+      this.trainee = (this.trainee || 0) - dt;
+      if (this.trainee <= 0) {
+        this.trainee = 0.04;
+        const p = g.objet.position.clone(); p.y += 0.8;
+        this.fx.jet(p, { n: 1, couleurs: [0xffe14d, 0xff8bd1, 0xffffff], vitesse: 0.5, gravite: 1, haut: 0.3, vie: 0.6, taille: 0.9 });
+      }
     } else {
       g.objet.position.y = Math.max(0, g.objet.position.y - dt * 5);
       g.ombre.position.y = -g.objet.position.y + 0.02;

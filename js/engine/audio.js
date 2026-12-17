@@ -133,6 +133,7 @@ export class Audio {
   sfx(nom) {
     switch (nom) {
       case 'saut': this.bip({ f1: 300, f2: 700, duree: 0.15, volume: 0.18 }); break;
+      case 'atterrit': this.bip({ type: 'sine', f1: 160, f2: 70, duree: 0.08, volume: 0.25 }); break;
       case 'pop': this.bip({ type: 'sine', f1: 900, f2: 200, duree: 0.08, volume: 0.35 }); break;
       case 'clic': this.bip({ type: 'triangle', f1: 1200, f2: 1600, duree: 0.06, volume: 0.25 }); break;
       case 'etoile':

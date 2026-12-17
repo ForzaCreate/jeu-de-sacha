@@ -89,7 +89,10 @@ export class Hero {
 
     const h = this.hauteurSol(this.pos.x, this.pos.z, this.pos.y);
     if (this.pos.y <= h) {
-      if (!this.auSol && this.vel.y < -8) this.game.fx.jet(this.pos, { n: 6, couleurs: [0xffffff, 0xdddddd], vitesse: 2, haut: 1, vie: 0.4, taille: 0.8 });
+      if (!this.auSol && this.vel.y < -8) {
+        this.game.fx.jet(this.pos, { n: 8, couleurs: [0xffffff, 0xdddddd], vitesse: 2, haut: 1, vie: 0.4, taille: 0.8 });
+        this.game.audio.sfx('atterrit');
+      }
       this.pos.y = h; this.vel.y = 0; this.auSol = true;
     } else if (this.pos.y > h + 0.05) {
       this.auSol = false;
@@ -97,6 +100,12 @@ export class Hero {
 
     // Tourner vers là où il marche
     const vitesse = Math.hypot(this.vel.x, this.vel.z);
+    // petits nuages de poussière quand il court
+    this.poussiere = (this.poussiere || 0) - dt * vitesse;
+    if (this.auSol && this.poussiere <= 0 && vitesse > 3) {
+      this.poussiere = 1.6;
+      this.game.fx.jet(this.pos, { n: 2, couleurs: [0xffffff, 0xe8e0d0], vitesse: 0.8, gravite: 0, haut: 0.6, vie: 0.35, taille: 0.9 });
+    }
     if (!(this.tournoie > 0)) {
       if (vitesse > 0.5) this.direction = Math.atan2(this.vel.x, this.vel.z);
       let d = this.direction - this.objet.rotation.y;
