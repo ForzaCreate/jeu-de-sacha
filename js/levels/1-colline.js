@@ -8,7 +8,7 @@ import { GEOS as G } from '../models/personnages.js';
 // Défi : avancer jusqu'à la maison (dans Scratch : D pour avancer, Q pour reculer).
 export class Colline extends Niveau {
   static titre = 'La colline';
-  static consigne = 'Avance avec <b>D</b> (et recule avec <b>Q</b>) jusqu’à la maison orange !';
+  static consigne = 'Avance avec <b>D</b> (et recule avec <b>Q</b>) jusqu’à la maison orange !<br>Les flèches marchent aussi.';
   static musique = 'calme';
 
   // Hauteur des collines (les deux bosses du dessin de Sacha)

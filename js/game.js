@@ -155,6 +155,9 @@ export class Game {
     this.hud.objectif('');
     this.audio.sfx('bravo');
     this.hud.message('Bravo !', 1.8);
+    // Gobo saute de joie
+    this.hero.vel.y = 9; this.hero.auSol = false;
+    this.fx.jet(this.hero.pos.clone().setY(this.hero.pos.y + 2), { n: 30, couleurs: [0xffe14d, 0xff5d8f, 0x5dd6ff, 0xffffff], vitesse: 4 });
     this.attendre(1.8, () => {
       if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
       else this.victoire();
