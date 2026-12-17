@@ -144,6 +144,7 @@ export class Ville extends Niveau {
 
   bossBattu() {
     this.bossEtat = 'battu';
+    this.game.secouer(0.8, 0.7);
     this.hud.boss(null);
     const p = this.boss.objet.position.clone(); p.y += 2.5;
     for (let i = 0; i < 4; i++) this.apres(i * 0.15, () => this.fx.jet(p, { n: 30, couleurs: [0x8fc23a, 0xffd21f, 0xffffff, 0xff5d8f], vitesse: 7 }));

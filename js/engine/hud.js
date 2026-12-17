@@ -61,6 +61,15 @@ export class Hud {
     this.flottants.push({ d, pos: pos.clone(), vie: 0.9 });
   }
 
+  // Petit rond qui s'agrandit là où on a cliqué
+  onde(x, y) {
+    const d = document.createElement('div');
+    d.className = 'onde';
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    document.getElementById('bulles').appendChild(d);
+    setTimeout(() => d.remove(), 450);
+  }
+
   viderBulles() {
     for (const b of this.bulles) b.d.remove();
     for (const f of this.flottants) f.d.remove();

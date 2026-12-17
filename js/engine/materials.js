@@ -48,6 +48,7 @@ const matOmbre = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: tru
 export function ombre(rayon = 0.6) {
   const m = new THREE.Mesh(geoOmbre, matOmbre);
   m.scale.setScalar(rayon);
+  m.position.y = 0.03;
   m.renderOrder = 1;
   return m;
 }

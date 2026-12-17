@@ -22,10 +22,47 @@ function oeil(parent, x, y, z, r, couleurBlanc = 0xffffff, couleurPupille = 0x11
   return o;
 }
 
+// ---------------------------------------------------------------- OUTILS DESSIN ANIMÉ
+// Forme de goutte / flamme (ronde en bas, pointue en haut), comme Gobo et les cheveux de Giga.
+// courbe = de combien la pointe penche sur le côté.
+function goutte(rayon, hauteur, pointu = 1.5, courbe = 0, segments = 22) {
+  const pts = [];
+  const n = 24;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * Math.PI;
+    pts.push(new THREE.Vector2(Math.sin(t) * Math.pow(Math.sin(t / 2), pointu) * rayon, (Math.cos(t) * -0.5 + 0.5) * hauteur));
+  }
+  const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x, hauteur - p.y)).reverse(), segments);
+  if (courbe) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const k = p.getY(i) / hauteur;
+      p.setX(i, p.getX(i) + courbe * k * k * k);
+    }
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+// Contour foncé autour d'une forme (comme le trait des dessins de Sacha).
+const matsContour = new Map();
+function contour(m, couleur = 0x5a3510, epaisseur = 1.07) {
+  if (!matsContour.has(couleur)) matsContour.set(couleur, new THREE.MeshBasicMaterial({ color: couleur, side: THREE.BackSide }));
+  const c = new THREE.Mesh(m.geometry, matsContour.get(couleur));
+  c.scale.setScalar(epaisseur); // enfant de la forme : il suit ses mouvements
+  m.add(c);
+  return c;
+}
+
 // ---------------------------------------------------------------- GOBO
-// Le héros : petit bonhomme jaune avec des pics sur la tête (comme dans le jeu de Sacha).
+// Le héros : une petite flamme jaune avec de grands pics, comme le Gobo du jeu de Sacha.
 const TAILLE_GOBO = 1.35;
+let geoCorpsGobo = null, geoPicGobo = null;
 export function creerGobo() {
+  if (!geoCorpsGobo) {
+    geoCorpsGobo = goutte(0.58, 1.75, 1.6, -0.32); geoCorpsGobo.userData.partage = true;
+    geoPicGobo = goutte(0.16, 0.6, 1.8, -0.12, 10); geoPicGobo.userData.partage = true;
+  }
   const racine = new THREE.Group();
   const modele = new THREE.Group();     // Gobo un peu plus grand que nature
   modele.scale.setScalar(TAILLE_GOBO);
@@ -33,53 +70,50 @@ export function creerGobo() {
   const corps = new THREE.Group();      // ce groupe rebondit / s'écrase
   modele.add(corps);
   const jaune = toon(0xffc83d);
-  const orange = toon(0xf2a516);
+  const brun = 0x5a3510;
 
-  const ventre = mesh(G.sphere, jaune, 0, 0.62, 0, corps);
-  ventre.scale.set(0.55, 0.58, 0.5);
-
-  // Pics sur la tête (flamme)
-  const pics = [
-    [0, 1.45, -0.05, 0.18, 0.8, -0.15, 0.1],
-    [-0.22, 1.25, 0, 0.14, 0.5, 0.15, 0.5],
-    [0.22, 1.27, 0, 0.14, 0.52, 0.1, -0.55],
-    [0.05, 1.22, -0.25, 0.13, 0.45, -0.7, 0],
-  ];
-  for (const [x, y, z, r, h, rx, rz] of pics) {
-    const c = mesh(G.cone, jaune, x, y, z, corps);
-    c.scale.set(r, h, r);
-    c.rotation.set(rx, 0, rz);
+  // Le corps en forme de flamme, avec la grande pointe qui part en haut
+  const ventre = mesh(geoCorpsGobo, jaune, 0, 0.12, 0, corps);
+  ventre.scale.set(1, 1, 0.85);
+  contour(ventre, brun, 1.06);
+  // Les petits pics sur le côté de la flamme
+  for (const [x, y, rz, s] of [[-0.38, 0.95, 0.6, 1], [-0.26, 1.25, 0.35, 0.85], [0.3, 1.05, -0.3, 0.75]]) {
+    const pic = mesh(geoPicGobo, jaune, x, y, -0.05, corps);
+    pic.rotation.z = rz; pic.scale.setScalar(s);
+    contour(pic, brun, 1.12);
   }
 
-  // Yeux
+  // Yeux : blancs avec une grosse pupille marron
   const yeux = new THREE.Group(); corps.add(yeux);
-  oeil(yeux, -0.17, 0.8, 0.38, 0.14);
-  oeil(yeux, 0.17, 0.8, 0.38, 0.14);
+  oeil(yeux, -0.17, 0.62, 0.42, 0.13, 0xffffff, 0x5a3212).children[0].scale.setScalar(0.62);
+  oeil(yeux, 0.19, 0.62, 0.42, 0.13, 0xffffff, 0x5a3212).children[0].scale.setScalar(0.62);
 
-  // Bouche : sourire (a/b) ou « O » étonné (costume c de Sacha)
-  const sourire = mesh(G.tore, basic(0x5a2a00), 0, 0.6, 0.46, corps);
-  sourire.scale.setScalar(0.1); sourire.rotation.z = Math.PI;
-  const boucheO = mesh(G.toreO, basic(0x5a2a00), 0, 0.57, 0.47, corps);
-  boucheO.scale.setScalar(0.06); boucheO.visible = false;
+  // Bouche : petit sourire en coin (a/b) ou « O » étonné (costume c de Sacha)
+  const sourire = mesh(G.tore, basic(brun), 0.06, 0.45, 0.46, corps);
+  sourire.scale.setScalar(0.07); sourire.rotation.z = Math.PI + 0.3;
+  const boucheO = mesh(G.toreO, basic(brun), 0, 0.44, 0.47, corps);
+  boucheO.scale.setScalar(0.05); boucheO.visible = false;
 
-  // Bras
-  const brasG = mesh(G.capsule, jaune, -0.55, 0.62, 0.05, corps);
-  brasG.scale.set(0.09, 0.14, 0.09); brasG.rotation.z = 0.9;
-  const brasD = mesh(G.capsule, jaune, 0.55, 0.62, 0.05, corps);
-  brasD.scale.set(0.09, 0.14, 0.09); brasD.rotation.z = -0.9;
+  // Bras en forme de feuille
+  const brasG = new THREE.Group(); brasG.position.set(-0.5, 0.48, 0.05); corps.add(brasG);
+  const brasD = new THREE.Group(); brasD.position.set(0.5, 0.48, 0.05); corps.add(brasD);
+  for (const [b, sens] of [[brasG, -1], [brasD, 1]]) {
+    const f = mesh(G.sphere, jaune, sens * 0.12, -0.04, 0, b); f.scale.set(0.16, 0.075, 0.075); f.rotation.z = sens * -0.5;
+    contour(f, brun, 1.2);
+  }
 
-  // Pieds
-  const piedG = mesh(G.sphere, orange, -0.2, 0.1, 0.08, modele);
-  piedG.scale.set(0.15, 0.1, 0.22);
-  const piedD = mesh(G.sphere, orange, 0.2, 0.1, 0.08, modele);
-  piedD.scale.set(0.15, 0.1, 0.22);
+  // Petites jambes
+  const jaune2 = toon(0xf5b82e);
+  const piedG = mesh(G.capsule, jaune2, -0.16, 0.1, 0.02, modele); piedG.scale.set(0.08, 0.07, 0.08);
+  const piedD = mesh(G.capsule, jaune2, 0.16, 0.1, 0.02, modele); piedD.scale.set(0.08, 0.07, 0.08);
+  contour(piedG, brun, 1.25); contour(piedD, brun, 1.25);
 
   const sh = ombre(0.55 * TAILLE_GOBO); racine.add(sh);
 
   let t = 0;
   return {
     objet: racine, ombre: sh, taille: TAILLE_GOBO,
-    rayon: 0.5 * TAILLE_GOBO, hauteur: 1.4 * TAILLE_GOBO,
+    rayon: 0.5 * TAILLE_GOBO, hauteur: 1.5 * TAILLE_GOBO,
     etonne(oui) { sourire.visible = !oui; boucheO.visible = oui; },
     anim(dt, { vitesse = 0, enLair = false, vy = 0 } = {}) {
       t += dt * (6 + vitesse * 1.6);
@@ -88,68 +122,80 @@ export function creerGobo() {
         const s = THREE.MathUtils.clamp(vy * 0.02, -0.15, 0.15);
         corps.scale.set(1 - s, 1 + s, 1 - s);
         corps.position.y = 0;
-        piedG.position.z = 0.15; piedD.position.z = -0.05;
-        brasG.rotation.z = 2.2; brasD.rotation.z = -2.2;
+        piedG.rotation.x = -0.6; piedD.rotation.x = 0.4;
+        brasG.rotation.z = -1.1; brasD.rotation.z = 1.1;
       } else {
-        const rebond = Math.abs(Math.sin(t)) * 0.12 * marche;
+        const rebond = Math.abs(Math.sin(t)) * 0.1 * marche;
         corps.position.y = rebond;
-        corps.scale.set(1, 1 + Math.sin(t * 2) * 0.03, 1);
-        piedG.position.z = 0.08 + Math.sin(t) * 0.25 * marche;
-        piedD.position.z = 0.08 - Math.sin(t) * 0.25 * marche;
-        piedG.position.y = 0.1 + Math.max(0, Math.sin(t)) * 0.12 * marche;
-        piedD.position.y = 0.1 + Math.max(0, -Math.sin(t)) * 0.12 * marche;
-        brasG.rotation.z = 0.9 + Math.sin(t) * 0.4 * marche;
-        brasD.rotation.z = -0.9 + Math.sin(t) * 0.4 * marche;
+        corps.scale.set(1, 1 + Math.sin(t * 2) * 0.025, 1);
+        corps.rotation.z = Math.sin(t * 0.5) * 0.04;
+        piedG.rotation.x = Math.sin(t) * 0.8 * marche;
+        piedD.rotation.x = -Math.sin(t) * 0.8 * marche;
+        piedG.position.y = 0.1 + Math.max(0, Math.sin(t)) * 0.08 * marche;
+        piedD.position.y = 0.1 + Math.max(0, -Math.sin(t)) * 0.08 * marche;
+        brasG.rotation.z = -0.2 + Math.sin(t) * 0.5 * marche;
+        brasD.rotation.z = 0.2 + Math.sin(t) * 0.5 * marche;
       }
     },
   };
 }
 
 // ---------------------------------------------------------------- GIGA
-// Giga : cheveux rouges en flamme, visage blanc qui sourit, oreilles pointues grises.
+// Giga : grands cheveux rouges en forme de flamme, visage clair qui sourit les yeux fermés,
+// grandes oreilles pointues grises, et un tout petit corps rouge.
+let geoCheveuxGiga = null;
 export function creerGiga() {
+  if (!geoCheveuxGiga) { geoCheveuxGiga = goutte(0.62, 1.55, 1.3, 0.12, 24); geoCheveuxGiga.userData.partage = true; }
   const racine = new THREE.Group();
   const corps = new THREE.Group(); racine.add(corps);
-  const rouge = toon(0xd9232e);
-  const blanc = toon(0xfff4ee);
+  const rouge = toon(0xc01f2e);
+  const blanc = toon(0xe9e9ee);
   const gris = toon(0x9a9aa6);
+  const noir = 0x1a1a1a;
 
-  // Petit corps rouge
-  const buste = mesh(G.capsule, rouge, 0, 0.45, 0, corps);
-  buste.scale.set(0.2, 0.16, 0.17);
-  const ventre = mesh(G.sphere, blanc, 0, 0.45, 0.12, corps);
-  ventre.scale.set(0.12, 0.13, 0.06);
-  const jambeG = mesh(G.capsule, rouge, -0.1, 0.15, 0, corps); jambeG.scale.set(0.07, 0.08, 0.07);
-  const jambeD = mesh(G.capsule, rouge, 0.1, 0.15, 0, corps); jambeD.scale.set(0.07, 0.08, 0.07);
+  // Tout petit corps rouge avec un ventre blanc
+  const buste = mesh(G.capsule, rouge, 0, 0.38, 0, corps);
+  buste.scale.set(0.16, 0.12, 0.14);
+  contour(buste, noir, 1.15);
+  const ventre = mesh(G.sphere, blanc, 0, 0.36, 0.11, corps);
+  ventre.scale.set(0.09, 0.1, 0.05);
+  const jambeG = mesh(G.capsule, rouge, -0.07, 0.12, 0, corps); jambeG.scale.set(0.055, 0.07, 0.055);
+  const jambeD = mesh(G.capsule, rouge, 0.07, 0.12, 0, corps); jambeD.scale.set(0.055, 0.07, 0.055);
+  contour(jambeG, noir, 1.2); contour(jambeD, noir, 1.2);
 
   // Tête
-  const tete = new THREE.Group(); tete.position.y = 1.0; corps.add(tete);
-  const visage = mesh(G.sphere, blanc, 0, 0, 0.05, tete);
-  visage.scale.set(0.42, 0.36, 0.38);
-  // Cheveux : grosse flamme rouge
-  const cheveux = mesh(G.sphere, rouge, 0, 0.15, -0.05, tete);
-  cheveux.scale.set(0.5, 0.42, 0.46);
-  const meche = mesh(G.cone, rouge, 0, 0.62, -0.05, tete);
-  meche.scale.set(0.3, 0.75, 0.3); meche.rotation.z = -0.25;
-  const pointe = mesh(G.cone, rouge, 0.15, 1.0, -0.05, tete);
-  pointe.scale.set(0.12, 0.35, 0.12); pointe.rotation.z = -0.7;
-  const frange = mesh(G.sphere, rouge, -0.12, 0.2, 0.25, tete);
-  frange.scale.set(0.3, 0.17, 0.2); frange.rotation.z = 0.4;
-  // Oreilles pointues
-  const oreilleG = mesh(G.cone, gris, -0.5, 0.02, 0, tete);
-  oreilleG.scale.set(0.1, 0.38, 0.06); oreilleG.rotation.z = 1.25;
-  const oreilleD = mesh(G.cone, gris, 0.5, 0.02, 0, tete);
-  oreilleD.scale.set(0.1, 0.38, 0.06); oreilleD.rotation.z = -1.25;
+  const tete = new THREE.Group(); tete.position.y = 0.95; corps.add(tete);
+  const visage = mesh(G.sphere, blanc, 0, -0.04, 0.14, tete);
+  visage.scale.set(0.44, 0.36, 0.36);
+  contour(visage, noir, 1.04);
+  // Cheveux : grande goutte rouge pointue vers le haut
+  const cheveux = mesh(geoCheveuxGiga, rouge, 0, -0.3, -0.06, tete);
+  cheveux.scale.set(1, 1, 0.92);
+  contour(cheveux, noir, 1.04);
+  // Frange et mèches sur les côtés
+  const frange = mesh(G.sphere, rouge, -0.1, 0.25, 0.3, tete);
+  frange.scale.set(0.34, 0.12, 0.16); frange.rotation.z = 0.25;
+  for (const sx of [-1, 1]) {
+    const m = mesh(G.capsule, rouge, sx * 0.4, -0.1, 0.12, tete);
+    m.scale.set(0.09, 0.18, 0.09); m.rotation.z = sx * -0.15;
+  }
+  // Grandes oreilles pointues
+  const oreilles = [];
+  for (const sx of [-1, 1]) {
+    const o = mesh(G.cone, gris, sx * 0.62, 0.12, 0, tete);
+    o.scale.set(0.15, 0.5, 0.05); o.rotation.z = sx * -1.05;
+    contour(o, noir, 1.12);
+    oreilles.push(o);
+  }
   // Yeux fermés qui sourient + bouche
-  const noir = basic(0x222222);
-  const oG = mesh(G.tore, noir, -0.14, -0.02, 0.42, tete); oG.scale.setScalar(0.06);
-  const oD = mesh(G.tore, noir, 0.14, -0.02, 0.42, tete); oD.scale.setScalar(0.06);
-  const bouche = mesh(G.tore, basic(0x8a1a1a), 0, -0.14, 0.42, tete);
-  bouche.scale.setScalar(0.07); bouche.rotation.z = Math.PI;
-  // Yeux en étoile quand elle est touchée
+  const oG = mesh(G.tore, basic(noir), -0.15, -0.01, 0.49, tete); oG.scale.setScalar(0.06);
+  const oD = mesh(G.tore, basic(noir), 0.15, -0.01, 0.49, tete); oD.scale.setScalar(0.06);
+  const bouche = mesh(G.tore, basic(noir), 0, -0.16, 0.48, tete);
+  bouche.scale.setScalar(0.08); bouche.rotation.z = Math.PI;
+  // Étoiles qui tournent quand elle est touchée
   const etourdie = new THREE.Group(); tete.add(etourdie); etourdie.visible = false;
   for (let i = 0; i < 4; i++) {
-    const e = mesh(G.sphere, basic(0xffe14d), Math.cos(i * 1.57) * 0.5, 0.55, Math.sin(i * 1.57) * 0.5, etourdie);
+    const e = mesh(G.sphere, basic(0xffe14d), Math.cos(i * 1.57) * 0.55, 0.45, Math.sin(i * 1.57) * 0.55, etourdie);
     e.scale.setScalar(0.07);
   }
 
@@ -157,7 +203,7 @@ export function creerGiga() {
   let t = Math.random() * 10;
   let tEtourdie = 0;
   return {
-    objet: racine, ombre: sh, rayon: 0.55, hauteur: 1.6, tete,
+    objet: racine, ombre: sh, rayon: 0.55, hauteur: 1.9, tete,
     touchee() { tEtourdie = 0.7; },
     anim(dt, { vitesse = 0, vole = false } = {}) {
       t += dt * 8;
@@ -169,7 +215,9 @@ export function creerGiga() {
       jambeD.rotation.x = -Math.sin(t) * 0.8 * k;
       corps.position.y = vole ? Math.sin(t * 0.5) * 0.1 : Math.abs(Math.sin(t)) * 0.08 * k;
       tete.rotation.z = Math.sin(t * 0.3) * 0.08;
-      meche.rotation.z = -0.25 + Math.sin(t * 0.7) * 0.1;
+      cheveux.rotation.z = Math.sin(t * 0.7) * 0.05;
+      oreilles[0].rotation.z = 1.05 + Math.sin(t * 0.9) * 0.08;
+      oreilles[1].rotation.z = -1.05 - Math.sin(t * 0.9) * 0.08;
     },
   };
 }

@@ -144,12 +144,27 @@ export class Game {
   commencerDefi() {
     if (this.etat !== 'intro') return;
     montrer('ecran-intro', false);
-    this.etat = 'jeu';
     this.audio.sfx('clic');
-    this.hud.viseur(this.niveau.constructor.clics);
-    this.hud.message('C’est parti !', 1.0);
-    this.niveau.demarrer();
+    // Compte à rebours : 3, 2, 1, Partez !
+    this.etat = 'decompte';
+    const niveau = this.niveau;
+    ['3', '2', '1'].forEach((c, k) => this.attendre(k * 0.6, () => {
+      if (this.niveau !== niveau) return;
+      this.hud.message(c, 0.55);
+      this.audio.bip({ type: 'square', f1: 523, duree: 0.15, volume: 0.2 });
+    }));
+    this.attendre(1.8, () => {
+      if (this.niveau !== niveau || this.etat !== 'decompte') return;
+      this.etat = 'jeu';
+      this.hud.message('Partez !', 0.8);
+      this.audio.bip({ type: 'square', f1: 1046, duree: 0.35, volume: 0.22 });
+      this.hud.viseur(this.niveau.constructor.clics);
+      this.niveau.demarrer();
+    });
   }
+
+  // La caméra tremble (quand Gobo est touché, quand le boss tombe…)
+  secouer(force = 0.4, duree = 0.4) { this.secousse = { force, duree, t: duree }; }
 
   ajouterScore(n) { this.score += n; this.hud.score(this.score); }
 
@@ -179,6 +194,7 @@ export class Game {
     this.audio.voix('aie', 1.4);
     this.hero.modele.etonne(true);
     this.hero.aie();
+    this.secouer(0.6, 0.5);
     this.hud.message(this.vies > 0 ? 'Aïe ! On réessaie !' : 'Aïe !', 1.6);
     this.attendre(1.7, () => {
       if (this.vies > 0) { this.score = this.scoreDebutNiveau; this.chargerNiveau(this.index); }
@@ -216,7 +232,7 @@ export class Game {
   }
 
   pause(oui) {
-    if (oui && (this.etat === 'jeu' || this.etat === 'intro')) {
+    if (oui && (this.etat === 'jeu' || this.etat === 'intro' || this.etat === 'decompte')) {
       this.etatAvantPause = this.etat;
       this.etat = 'pause';
       montrer('ecran-pause', true);
@@ -256,6 +272,7 @@ export class Game {
       const estNiveau = NIVEAUX.includes(n.constructor);
       if (estNiveau) this.hero.update(dt);
       if (enJeu && inp.clicks.length) {
+        if (n.constructor.clics) this.hud.onde(inp.mouse.px, inp.mouse.py);
         for (const c of inp.clicks) {
           this.raycaster.setFromCamera(c, this.camera);
           n.clic(this.raycaster.ray);
@@ -266,7 +283,16 @@ export class Game {
     }
     this.hud.update(dt, this.camera, inp);
     this.audio.update();
+    let dx = 0, dy = 0;
+    const sc = this.secousse;
+    if (sc && sc.t > 0 && this.etat !== 'pause') {
+      sc.t -= dt;
+      const f = sc.force * (sc.t / sc.duree);
+      dx = (Math.random() - 0.5) * f; dy = (Math.random() - 0.5) * f;
+      this.camera.position.x += dx; this.camera.position.y += dy;
+    }
     if (this.niveau) this.renderer.render(this.niveau.scene, this.camera);
+    this.camera.position.x -= dx; this.camera.position.y -= dy;
     inp.finImage();
     this.mesurer(dt);
   }

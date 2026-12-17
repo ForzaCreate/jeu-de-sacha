@@ -53,7 +53,7 @@ html, body {
 @keyframes pop { from { transform: translate(-50%, -100%) scale(.3); } to { transform: translate(-50%, -100%) scale(1); } }
 
 #message {
-  position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; top: 38%; white-space: nowrap; left: 50%; transform: translate(-50%, -50%);
   font-size: 56px; font-weight: 900; text-align: center; z-index: 7; pointer-events: none;
   color: #ffe14d; text-shadow: 0 5px 0 #c2185b, 0 0 20px rgba(0,0,0,.6);
   animation: grossit .35s ease-out;
@@ -149,3 +149,6 @@ html, body {
 #intro-chemin .actuel { font-size: 46px; animation: saute .6s ease-in-out infinite alternate; }
 @keyframes saute { to { transform: translateY(-8px) scale(1.1); } }
 #titre-record { margin: -18px 0 18px; font-size: 18px; color: #ffe14d; min-height: 1em; }
+
+.onde { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 4px solid #fff; border-radius: 50%; animation: onde .45s ease-out forwards; }
+@keyframes onde { to { transform: scale(3.2); opacity: 0; } }

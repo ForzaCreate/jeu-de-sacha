@@ -13,6 +13,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x554488, 1.6));
 const d = new THREE.DirectionalLight(0xffffff, 1.8); d.position.set(3, 6, 8); scene.add(d);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 3.2, 17); camera.lookAt(0, 2, 0);
+if (location.search.includes('zoom')) { camera.position.set(-8.6, 1.4, 6); camera.lookAt(-8.6, 1.1, 0); }
 
 const sol = new THREE.Mesh(new THREE.CircleGeometry(18, 48), new THREE.MeshLambertMaterial({ color: 0x3a2c70 }));
 sol.rotation.x = -Math.PI / 2; scene.add(sol);
