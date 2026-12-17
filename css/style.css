@@ -81,7 +81,7 @@ html, body {
   animation: flotte 3s ease-in-out infinite;
 }
 @keyframes flotte { 50% { transform: translateY(-10px); } }
-.sous-titre { font-size: 22px; color: #ffe8a8; margin: 10px 0 30px; text-shadow: 0 2px 4px #000; }
+.sous-titre { font-size: 22px; color: #ffe8a8; margin: 12px 0 30px; padding: 4px 16px; border-radius: 14px; background: rgba(0,0,0,.55); text-shadow: 0 2px 4px #000; }
 .btn-jouer {
   font-family: Georgia, "Times New Roman", serif; font-size: 64px; color: #bbb;
   background: #000; border: 4px solid #444; padding: 10px 60px; cursor: pointer;
@@ -97,7 +97,7 @@ html, body {
 #liste-niveaux { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; max-width: 760px; }
 #liste-niveaux button { font-size: 17px; padding: 8px 14px; border-radius: 12px; border: 0; cursor: pointer; background: #ffe14d; color: #333; font-weight: bold; }
 #liste-niveaux button:hover { background: #fff; }
-.aide-touches { position: absolute; bottom: 18px; font-size: 17px; line-height: 1.7; color: #ddd; text-shadow: 0 2px 3px #000; }
+.aide-touches { position: absolute; bottom: 18px; background: rgba(0,0,0,.55); padding: 6px 18px; border-radius: 14px; font-size: 17px; line-height: 1.7; color: #ddd; text-shadow: 0 2px 3px #000; }
 
 .carte {
   background: rgba(20, 16, 50, .82); border: 4px solid #ffe14d; border-radius: 28px;
