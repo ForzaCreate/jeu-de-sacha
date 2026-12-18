@@ -85,8 +85,13 @@ export function creerGobo() {
 
   // Yeux : blancs avec une grosse pupille marron
   const yeux = new THREE.Group(); corps.add(yeux);
-  oeil(yeux, -0.17, 0.62, 0.42, 0.13, 0xffffff, 0x5a3212).children[0].scale.setScalar(0.62);
-  oeil(yeux, 0.19, 0.62, 0.42, 0.13, 0xffffff, 0x5a3212).children[0].scale.setScalar(0.62);
+  // Yeux plats, collés sur le corps (comme sur le dessin), légèrement tournés vers les côtés
+  for (const sx of [-1, 1]) {
+    const o = oeil(yeux, sx * 0.18, 0.62, 0.3, 0.13, 0xffffff, 0x5a3212);
+    o.scale.set(0.13, 0.13, 0.045);
+    o.rotation.y = sx * 0.5;
+    o.children[0].scale.set(0.62, 0.62, 0.62);
+  }
 
   // Bouche : petit sourire en coin (a/b) ou « O » étonné (costume c de Sacha)
   const sourire = mesh(G.tore, basic(brun), 0.06, 0.45, 0.46, corps);
