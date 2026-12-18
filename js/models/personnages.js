@@ -94,10 +94,11 @@ export function creerGobo() {
   }
 
   // Bouche : petit sourire en coin (a/b) ou « O » étonné (costume c de Sacha)
-  const sourire = mesh(G.tore, basic(brun), 0.06, 0.45, 0.46, corps);
-  sourire.scale.setScalar(0.07); sourire.rotation.z = Math.PI + 0.3;
-  const boucheO = mesh(G.toreO, basic(brun), 0, 0.44, 0.47, corps);
-  boucheO.scale.setScalar(0.05); boucheO.visible = false;
+  // (posée juste sur la surface du corps, et aplatie pour ne pas dépasser)
+  const sourire = mesh(G.tore, basic(brun), 0.06, 0.45, 0.325, corps);
+  sourire.scale.set(0.07, 0.07, 0.03); sourire.rotation.set(0, 0.15, Math.PI + 0.3);
+  const boucheO = mesh(G.toreO, basic(brun), 0, 0.44, 0.33, corps);
+  boucheO.scale.set(0.05, 0.05, 0.03); boucheO.visible = false;
 
   // Bras en forme de feuille
   const brasG = new THREE.Group(); brasG.position.set(-0.5, 0.48, 0.05); corps.add(brasG);
