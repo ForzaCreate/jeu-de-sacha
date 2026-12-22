@@ -75,7 +75,23 @@ export class Titre extends Niveau {
     s.add(this.giga.objet);
     // Chacun sur son petit astéroïde
     this.ilots = [[-4.6, 1.75], [4.6, 1.5]].map(([x, t], i) => { const g = rochers([{ x: 0, z: 0, s: t, ry: i * 2 }], 0x8878a8); g.position.x = x; g.position.z = i ? -1 : 0; s.add(g); return g; });
+    // la hauteur du caillou juste sous leurs pieds : ils sont posés dessus, sans s'y enfoncer
+    this.dessus = this.ilots.map((g, i) => this.hauteurSous(g, i ? 0.22 : 0.38));
     this.placerCamera(new THREE.Vector3(0, 0, 10), new THREE.Vector3(0, -1, 0));
+  }
+
+  // Le point le plus haut du caillou sous les pieds (rayon = la place que prennent les pieds).
+  hauteurSous(ilot, rayon) {
+    ilot.updateMatrixWorld(true);
+    const rc = new THREE.Raycaster(), bas = new THREE.Vector3(0, -1, 0);
+    let y = -Infinity;
+    for (let i = 0; i <= 16; i++) {
+      const q = i ? rayon * (i % 2 ? 1 : 0.5) : 0, a = i * Math.PI / 8;
+      rc.set(new THREE.Vector3(ilot.position.x + Math.cos(a) * q, 20, ilot.position.z + Math.sin(a) * q), bas);
+      const t = rc.intersectObject(ilot, true)[0];
+      if (t) y = Math.max(y, t.point.y - ilot.position.y);
+    }
+    return y;
   }
 
   lumiereEspace() {
@@ -94,8 +110,8 @@ export class Titre extends Niveau {
     this.hero.objet.rotation.y = 0.5 + Math.sin(t * 0.8) * 0.3;
     this.hero.modele.anim(dt, { vitesse: 2 });
     this.giga.objet.position.y = -3.4 + Math.sin(t * 1.5 + 1.5) * 0.2;
-    this.giga.anim(dt, { vole: true });
-    this.ilots[0].position.y = this.hero.objet.position.y - 1.12; this.ilots[1].position.y = this.giga.objet.position.y - 0.98;
+    this.giga.anim(dt);
+    this.ilots[0].position.y = this.hero.objet.position.y - this.dessus[0]; this.ilots[1].position.y = this.giga.objet.position.y - this.dessus[1];
     this.camera.position.x = Math.sin(t * 0.2) * 0.6;
     this.camera.lookAt(0, -1, 0);
   }
