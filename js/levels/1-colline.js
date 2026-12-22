@@ -3,7 +3,7 @@ import { Niveau } from './niveau.js';
 import { mat, perso, mesh } from '../engine/materials.js';
 import { Assemblage, bloc, peindre } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { arbres, buissons, fleurs, herbe, maison, nuages, rochers, terrain, vague, T } from '../models/decor.js';
+import { arbres, buissons, fleurs, foretLointaine, herbe, maison, nuages, rochers, terrain, vague, volants, T } from '../models/decor.js';
 import { GEOS as G } from '../models/personnages.js';
 
 // Niveau 1 — d'après le premier décor de Sacha : la colline verte et la maison orange.
@@ -76,6 +76,11 @@ export class Colline extends Niveau {
     }
     s.add(fleurs(fl));
     s.add(nuages(9, 120, 34));
+    const bois = [];
+    for (let i = 0; i < 260; i++) { const [z0, h, g] = [[-62, 11, 1], [-95, 19, 2]][i % 2], x = -130 + r() * 260, z = z0 + 4 + r() * 16, k = Math.cos((z - z0) / 60 * Math.PI); bois.push({ x, z, y: k * h * (0.7 + 0.3 * Math.sin(x * 0.045 * (1 + g * 0.1) + g * 2) + 0.18 * Math.sin(x * 0.11 + g)) - 1.4, s: 1.1 + r() * 1.5 }); }
+    s.add(foretLointaine(bois, [0x4f9a4a, 0x67ad55, 0x3f8a52]));
+    s.add(volants(16, { zone: [64, 1.6, 9], centre: [-2, 3.4, 0.5] }));
+    s.add(volants(9, { oiseau: true, zone: [70, 6, 20], centre: [0, 22, -45], taille: 1.3, couleurs: [0xffffff, 0xe4ecf4], battement: 6, vitesse: 0.7 }));
 
     // Petits rochers le long du chemin
     const ro = [];
@@ -87,15 +92,15 @@ export class Colline extends Niveau {
     s.add(rochers(ro));
 
     // Barrière en bois au bord du chemin, et un panneau vers la maison
-    const b = new Assemblage(), bois = mat(0xa9763f, { tex: 'bois', relief: 2, roughness: 0.9 });
+    const b = new Assemblage(), planche = mat(0xa9763f, { tex: 'bois', relief: 2, roughness: 0.9 });
     for (const [x0, n] of [[-30, 5], [-9, 6], [17, 6]]) for (let i = 0; i <= n; i++) {
       const x = x0 + i * 1.7, z = -2.5, y = H(x, z);
-      b.ajouter(bloc(0.17, 1.15, 0.17, 0.045, T.bois), bois, x, y + 0.45, z, { rz: (r() - 0.5) * 0.12, rx: (r() - 0.5) * 0.1 });
-      if (i < n) for (const h of [0.45, 0.8]) { const y2 = H(x + 1.7, z), dy = y2 - y; b.ajouter(bloc(Math.hypot(1.85, dy), 0.12, 0.06, 0.03, T.bois), bois, x + 0.85, y + dy / 2 + h, z + 0.1, { rz: Math.atan2(dy, 1.7) + (r() - 0.5) * 0.04 }); }
+      b.ajouter(bloc(0.17, 1.15, 0.17, 0.045, T.bois), planche, x, y + 0.45, z, { rz: (r() - 0.5) * 0.12, rx: (r() - 0.5) * 0.1 });
+      if (i < n) for (const h of [0.45, 0.8]) { const y2 = H(x + 1.7, z), dy = y2 - y; b.ajouter(bloc(Math.hypot(1.85, dy), 0.12, 0.06, 0.03, T.bois), planche, x + 0.85, y + dy / 2 + h, z + 0.1, { rz: Math.atan2(dy, 1.7) + (r() - 0.5) * 0.04 }); }
     }
     const xp = -26, yp = H(xp, -1.9);
-    b.ajouter(bloc(0.16, 1.9, 0.16, 0.04, T.bois), bois, xp, yp + 0.8, -1.95);
-    b.ajouter(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.8, -0.24], [0.55, -0.24], [0.9, 0], [0.55, 0.24], [-0.8, 0.24]].map((q) => new THREE.Vector2(...q))), { depth: 0.08, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), bois, xp + 0.1, yp + 1.5, -1.85, { rz: 0.05 });
+    b.ajouter(bloc(0.16, 1.9, 0.16, 0.04, T.bois), planche, xp, yp + 0.8, -1.95);
+    b.ajouter(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.8, -0.24], [0.55, -0.24], [0.9, 0], [0.55, 0.24], [-0.8, 0.24]].map((q) => new THREE.Vector2(...q))), { depth: 0.08, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), planche, xp + 0.1, yp + 1.5, -1.85, { rz: 0.05 });
     s.add(b.finir());
 
     // Une flèche pour montrer où aller

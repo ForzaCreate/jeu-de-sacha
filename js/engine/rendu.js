@@ -7,7 +7,7 @@ export const QUALITES = [
   { nom: 'très rapide', pixels: 0.8, halo: false, ombres: 0, densite: 0.3 },
   { nom: 'rapide', pixels: 1, halo: false, ombres: 1024, densite: 0.5 },
   { nom: 'belle', pixels: 1.25, halo: true, msaa: 2, ombres: 1024, densite: 0.75 },
-  { nom: 'superbe', pixels: 1.75, halo: true, msaa: 4, ombres: 2048, densite: 1 },
+  { nom: 'superbe', pixels: 1.75, halo: true, msaa: 4, profondeur: true, ombres: 2048, densite: 1 },
 ];
 
 const SOMMET = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -44,10 +44,55 @@ export class Rendu {
         c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * 0.0703;
         gl_FragColor = vec4(c, 1.0);
       }`);
-    this.mFinal = passe({ t: { value: null }, a: { value: null }, b: { value: null }, c: { value: null } }, `
-      varying vec2 vUv; uniform sampler2D t, a, b, c;
+    // Recoins sombres : là où deux objets se touchent, la lumière entre moins (calculé d'après la distance de chaque point).
+    const LIRE = 'uniform sampler2D prof; uniform vec2 pf; float dist(vec2 u) { float z = texture2D(prof, u).r; return pf.x * pf.y / (pf.y - z * (pf.y - pf.x)); }';
+    const pf = { value: new THREE.Vector2(0.1, 500) }, prof = { value: null };
+    this.pf = pf; this.prof = prof;
+    this.mRecoins = passe({ prof, pf, tan: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } }, `
+      varying vec2 vUv; uniform vec2 tan, px; ${LIRE}
+      vec3 lieu(vec2 u) { float d = dist(u); return vec3((u * 2.0 - 1.0) * tan * d, -d); }
+      void main() {
+        vec3 p = lieu(vUv);
+        if (-p.z > 70.0) { gl_FragColor = vec4(1.0, -p.z, 0.0, 1.0); return; }
+        // orientation de la surface : on prend le voisin le plus proche de chaque côté
+        vec3 g = p - lieu(vUv - vec2(px.x, 0.0)), dr = lieu(vUv + vec2(px.x, 0.0)) - p, b = p - lieu(vUv - vec2(0.0, px.y)), h = lieu(vUv + vec2(0.0, px.y)) - p;
+        vec3 n = normalize(cross(abs(g.z) < abs(dr.z) ? g : dr, abs(b.z) < abs(h.z) ? b : h));
+        float R = 0.75, ech = R / (-p.z * tan.y) * 0.5, tour = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) * 6.283, o = 0.0;
+        for (int i = 0; i < 9; i++) {
+          float k = (float(i) + 0.5) / 9.0, a = tour + float(i) * 2.4;
+          vec3 v = lieu(vUv + vec2(cos(a) * tan.y / tan.x, sin(a)) * ech * k) - p; float l = dot(v, v);
+          o += max(0.0, dot(v, n) - 0.02 - 0.0025 * -p.z) / (l + 0.02) * max(0.0, 1.0 - l / (R * R)) * R;
+        }
+        gl_FragColor = vec4(clamp(1.0 - o * 0.17, 0.0, 1.0), -p.z, 0.0, 1.0);
+      }`);
+    this.mLisser = passe({ t: { value: null }, d: { value: new THREE.Vector2() } }, `
+      varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
+      void main() {
+        vec2 c = texture2D(t, vUv).rg; float s = c.r, w = 1.0;
+        for (int i = -3; i <= 3; i++) if (i != 0) { vec2 q = texture2D(t, vUv + d * float(i)).rg; float k = max(0.0, 1.0 - abs(q.g - c.g) * 4.0 / (1.0 + c.g * 0.06)); s += q.r * k; w += k; }
+        gl_FragColor = vec4(s / w, c.g, 0.0, 1.0);
+      }`);
+    // Lointain légèrement flou, comme une photo : l'œil va tout de suite sur Gobo.
+    const NET = 'uniform vec2 net; float flou(float d) { return smoothstep(net.x, net.y, d); }';
+    this.net = { value: new THREE.Vector2(26, 80) };
+    this.mLoin = passe({ t: { value: null }, prof, pf, net: this.net, px: { value: new THREE.Vector2() } }, `
+      varying vec2 vUv; uniform sampler2D t; uniform vec2 px; ${LIRE} ${NET}
+      void main() { vec4 s = vec4(0.0);
+        for (int i = 0; i < 4; i++) { vec2 u = vUv + px * vec2(i < 2 ? -1.0 : 1.0, i % 2 == 0 ? -1.0 : 1.0); float k = flou(dist(u)) + 0.0001; s += vec4(min(texture2D(t, u).rgb, vec3(4.0)) * k, k); }
+        gl_FragColor = s * 0.25; }`);
+    this.mFlou4 = passe({ t: { value: null }, d: { value: new THREE.Vector2() } }, `
+      varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
+      void main() { gl_FragColor = texture2D(t, vUv) * 0.227 + (texture2D(t, vUv + d * 1.385) + texture2D(t, vUv - d * 1.385)) * 0.316 + (texture2D(t, vUv + d * 3.231) + texture2D(t, vUv - d * 3.231)) * 0.0703; }`);
+
+    this.mFinal = passe({ t: { value: null }, a: { value: null }, b: { value: null }, c: { value: null }, recoins: { value: null }, loin: { value: null }, prof, pf, net: this.net }, `
+      varying vec2 vUv; uniform sampler2D t, a, b, c, recoins, loin; ${LIRE} ${NET}
       void main() {
         vec3 k = texture2D(t, vUv).rgb;
+        #ifdef PROFONDEUR
+          float o = texture2D(recoins, vUv).r, lum = max(k.r, max(k.g, k.b));
+          k *= mix(vec3(o) + (1.0 - o) * vec3(0.10, 0.06, 0.12), vec3(1.0), smoothstep(0.9, 1.5, lum));
+          vec4 l = texture2D(loin, vUv); k = mix(k, l.rgb / max(l.a, 0.0001), flou(dist(vUv)) * 0.85);
+        #endif
         k += texture2D(a, vUv).rgb * 0.22 + texture2D(b, vUv).rgb * 0.2 + texture2D(c, vUv).rgb * 0.18;
         float g = dot(k, vec3(0.2126, 0.7152, 0.0722));
         k = max(mix(vec3(g), k, 1.08), 0.0);
@@ -102,8 +147,13 @@ export class Rendu {
     const t = r.getDrawingBufferSize(new THREE.Vector2());
     const cible = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.image = cible(t.x, t.y, { depthBuffer: true, samples: q.msaa });
+    if (q.profondeur) {
+      this.image.depthTexture = new THREE.DepthTexture(t.x, t.y, THREE.UnsignedIntType);
+      this.demi = [cible(t.x / 2, t.y / 2), cible(t.x / 2, t.y / 2)]; this.quart = [cible(t.x / 4, t.y / 4), cible(t.x / 4, t.y / 4)];
+    } else this.demi = this.quart = [];
+    if (!!this.mFinal.defines.PROFONDEUR !== !!q.profondeur) { this.mFinal.defines = q.profondeur ? { PROFONDEUR: 1 } : {}; this.mFinal.needsUpdate = true; }
     this.flous = [4, 8, 16].map((k) => [cible(t.x / k, t.y / k), cible(t.x / k, t.y / k)]);
-    this.cibles = [this.image, ...this.flous.flat()];
+    this.cibles = [this.image, ...this.flous.flat(), ...this.demi, ...this.quart];
   }
 
   // Prépare tout ce que la scène va utiliser pendant que le rideau est fermé (évite les à-coups).
@@ -139,6 +189,18 @@ export class Rendu {
       else { f.t.value = b.texture; f.d.value.set(0, 1 / a.height); this.passer(this.mFlou, a); source = a.texture; }
     });
     const u = this.mFinal.uniforms;
+    if (this.q.profondeur) {
+      const [d1, d2] = this.demi, [q1, q2] = this.quart, ty = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      this.prof.value = this.image.depthTexture; this.pf.value.set(camera.near, camera.far);
+      const n = scene.userData.net || [26, 80]; this.net.value.set(...n);
+      this.mRecoins.uniforms.tan.value.set(ty * camera.aspect, ty); this.mRecoins.uniforms.px.value.set(1 / this.image.width, 1 / this.image.height);
+      this.passer(this.mRecoins, d1);
+      const l = this.mLisser.uniforms; l.t.value = d1.texture; l.d.value.set(1 / d1.width, 0); this.passer(this.mLisser, d2);
+      l.t.value = d2.texture; l.d.value.set(0, 1 / d1.height); this.passer(this.mLisser, d1);
+      this.mLoin.uniforms.t.value = this.image.texture; this.mLoin.uniforms.px.value.set(1 / this.image.width, 1 / this.image.height); this.passer(this.mLoin, q1);
+      const f = this.mFlou4.uniforms; f.t.value = q1.texture; f.d.value.set(1 / q1.width, 0); this.passer(this.mFlou4, q2); f.t.value = q2.texture; f.d.value.set(0, 1 / q1.height); this.passer(this.mFlou4, q1);
+      u.recoins.value = d1.texture; u.loin.value = q1.texture;
+    }
     u.t.value = this.image.texture; u.a.value = this.flous[0][1].texture; u.b.value = this.flous[1][0].texture; u.c.value = this.flous[2][0].texture;
     this.passer(this.mFinal, null);
   }

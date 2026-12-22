@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mat, basic, matVent, texCanvas } from '../engine/materials.js';
+import { mat, basic, matVent, texCanvas, vent } from '../engine/materials.js';
 import { bloc, tour, tube, sculpter, recoudre, peindre, coller, Assemblage } from '../engine/formes.js';
 import { alea, textureBruit, TUILE } from '../engine/textures.js';
 import { GEOS as G } from './personnages.js';
@@ -393,3 +393,57 @@ export function tableau(url, l, h) {
 }
 
 
+
+// ---------------------------------------------------------------- PETITES BÊTES
+// Papillons (près du sol) ou oiseaux (dans le ciel) : ils volent tout seuls, en un seul dessin.
+export function volants(n, { zone = [30, 2, 12], centre = [0, 1.2, 0], taille = 0.2, couleurs = [0xffffff, 0xffd24a, 0x7ac8ff, 0xff8ac0], vitesse = 1, battement = 14, oiseau = false, graine = 21 } = {}) {
+  const r = alea(graine), p = [], idx = [], geo = new THREE.InstancedBufferGeometry();
+  for (const s of [-1, 1]) {
+    const k = p.length / 3;
+    if (oiseau) { p.push(0, 0, 0.22, 0, 0, -0.3, s * 0.55, 0, 0.12, s * 0.5, 0, -0.12, s * 1.15, 0, -0.16); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); }
+    else { p.push(0, 0, 0.15, 0, 0, -0.1, s * 0.75, 0, 0.6, s * 0.95, 0, 0.15, s * 0.62, 0, -0.65, s * 0.15, 0, -0.5); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 1, k + 4, k + 3, k + 1, k + 5, k + 4); }
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(idx); geo.instanceCount = n;
+  const h = [], col = [], c = new THREE.Color();
+  for (let i = 0; i < n; i++) { h.push(r(), r(), r(), r()); c.set(couleurs[(r() * couleurs.length) | 0]).toArray(col, i * 3); }
+  geo.setAttribute('hasard', new THREE.InstancedBufferAttribute(new Float32Array(h), 4)); geo.setAttribute('teinte', new THREE.InstancedBufferAttribute(new Float32Array(col), 3));
+  const m = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { temps: vent.temps, zone: { value: new THREE.Vector3(...zone) }, reg: { value: new THREE.Vector3(taille, vitesse, battement) } },
+    vertexShader: `attribute vec4 hasard; attribute vec3 teinte; uniform float temps; uniform vec3 zone, reg; varying vec3 c;
+      vec3 ou(float t) { vec4 q = hasard * 6.283; return vec3(sin(t * (0.5 + hasard.x * 0.5) + q.x) * 0.5 + sin(t * 1.3 + q.w) * 0.08, sin(t * 1.9 + q.y) * 0.5, sin(t * (0.4 + hasard.y * 0.5) + q.z) * 0.5) * zone + (hasard.zwx - 0.5) * vec3(zone.x, zone.y * 0.4, zone.z) * 0.6; }
+      void main() {
+        float t = temps * 0.35 * reg.y; vec3 a = ou(t), dir = normalize(vec3(ou(t + 0.03) - a) * vec3(1.0, 0.25, 1.0) + vec3(0.0001));
+        vec3 cote = normalize(cross(vec3(0.0, 1.0, 0.0), dir)), haut = cross(dir, cote);
+        float aile = sin(temps * reg.z * (0.8 + hasard.w * 0.4) + hasard.x * 9.0) * ${oiseau ? '0.55' : '1.1'} + 0.25;
+        vec3 v = position * reg.x * (0.75 + hasard.y * 0.5); float e = abs(v.x);
+        c = teinte * (0.62 + 0.38 * smoothstep(-0.2, 1.0, abs(position.x)));
+        vec3 w = a + cote * v.x * cos(aile) + haut * e * sin(aile) + dir * v.z;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(w, 1.0); }`,
+    fragmentShader: `varying vec3 c; void main() { gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  });
+  const o = new THREE.Mesh(geo, m); o.position.set(...centre); o.frustumCulled = false;
+  return o;
+}
+
+// Bois et haies très loin sur les collines : de simples boules feuillues, sans ombre.
+export function foretLointaine(points, teintes) {
+  const g = sculpter(new THREE.IcosahedronGeometry(1, 3), (v) => { const k = 1 + 0.13 * Math.sin(v.x * 7 + v.y * 5) * Math.sin(v.z * 8 + v.y * 3); v.multiplyScalar(k); v.y *= 1.1; });
+  peindre(g, (v, c) => c.setScalar(0.5 + 0.5 * THREE.MathUtils.smoothstep(v.y, -0.8, 0.9)));
+  const r = alea(31);
+  return instances(g, mat(0xffffff, { vertexColors: true, roughness: 1 }), points.map((p) => ({ ...p, ry: r() * 6, c: teintes[(r() * teintes.length) | 0] })), { recoit: false });
+}
+
+// Guirlande de fanions colorés entre deux points.
+export function fanions(a, [x1, y1, z1], [x2, y2, z2], n, couleurs, creux = 0.7) {
+  const pt = (k) => [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * creux, z1 + (z2 - z1) * k];
+  a.ajouter(tube([0, 0.25, 0.5, 0.75, 1].map(pt), 0.014, 20, 4), mat(0xf4efe4));
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = pt((i + 0.5) / n), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.17, 0, 0, 0.17, 0, 0, 0, -0.42, 0.04], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0.5, 0], 2)); g.computeVertexNormals();
+    a.ajouter(g, mat(couleurs[i % couleurs.length], { tex: 'tissu', side: THREE.DoubleSide }), x, y, z, { ry: -Math.atan2(z2 - z1, x2 - x1), rx: Math.sin(i * 2.3) * 0.25 });
+  }
+}

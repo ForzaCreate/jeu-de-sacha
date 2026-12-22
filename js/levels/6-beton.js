@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Niveau } from './niveau.js';
-import { mat, basic, perso } from '../engine/materials.js';
-import { Assemblage, bloc, tour, tube } from '../engine/formes.js';
+import { mat, basic, perso, texCanvas } from '../engine/materials.js';
+import { Assemblage, bloc, sculpter, tour, tube } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { arbres, buissons, fleurs, immeuble, instances, T } from '../models/decor.js';
+import { arbres, buissons, fleurs, immeuble, instances, volants, T } from '../models/decor.js';
 import { GEOS as G, creerBouteille } from '../models/personnages.js';
 
 // Niveau 6 — la ville en béton. Dans Scratch : des bouteilles de jus d'orange tombent du ciel,
@@ -62,6 +62,17 @@ export class Beton extends Niveau {
       arb.push({ x, y: 0.75, z, s: 1.05 + r() * 0.25 }); for (const k of [-1.15, 1.15]) bac.push({ x: x + k, y: 1.0, z: z + 0.2, s: 0.4 });
       for (let k = 0; k < 12; k++) fl.push({ x: x - 1.4 + k * 0.25, y: 0.84, z: z + 0.7 + r() * 0.15, s: 0.95, ry: r() * 6 });
     }
+    // La fontaine au milieu de la place, qui jaillit pour de vrai
+    const eau = mat(0x4fb4dc, { roughness: 0.04, metalness: 0.35, emissive: 0x1a6a90, emissiveIntensity: 0.25 });
+    a.ajouter(tour([[3.0, 0], [3.1, 0.1], [3.1, 0.62], [2.98, 0.72], [2.75, 0.72], [2.7, 0.6], [2.7, 0.1]], 60), betonC, 0, 0, -13); a.ajouter(new THREE.CircleGeometry(2.72, 48).rotateX(-Math.PI / 2), eau, 0, 0.55, -13);
+    a.ajouter(tour([[0.5, 0.3], [0.34, 0.7], [0.26, 1.6], [0.4, 1.8], [1.35, 2.1], [1.42, 2.24], [1.3, 2.24], [0.4, 2.02], [0.0001, 2.0]], 44), beton, 0, 0, -13); a.ajouter(new THREE.CircleGeometry(1.3, 40).rotateX(-Math.PI / 2), eau, 0, 2.2, -13);
+    // Flaques qui reflètent le ciel, et une marelle à la craie
+    const flaque = mat(0xd6eaff, { roughness: 0.02, metalness: 0.95, transparent: true, opacity: 0.7, depthWrite: false });
+    for (const [x, z, l, p] of [[-6.5, 5.2, 1.7, 0.7], [7.6, 4.2, 1.3, 0.55], [-2, -5.6, 1.5, 0.5], [11, -5.4, 1.2, 0.5]]) { const g = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2); sculpter(g, (v) => { const t = Math.atan2(v.z, v.x), k = 1 + 0.16 * Math.sin(t * 3 + x) + 0.09 * Math.sin(t * 5); v.x *= k * l; v.z *= k * p; }); a.ajouter(g, flaque, x, 0.012, z); }
+    const texMarelle = texCanvas(512, 256, (g) => { const q = alea(3); g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = '#fff'; g.lineWidth = 6; g.font = '700 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const c = [[20, 92], [92, 92], [164, 56], [164, 128], [236, 92], [308, 56], [308, 128], [380, 92]]; c.forEach(([x, y], i) => { g.strokeStyle = ['#fff', '#ffd6e8', '#cfeaff', '#fff3b8'][i % 4]; g.strokeRect(x, y, 72, 72); g.fillText(i + 1, x + 36, y + 38); }); g.beginPath(); g.arc(452, 128, 36, -1.57, 1.57); g.stroke(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 900; i++) { g.globalAlpha = 0.5; g.fillRect(q() * 512, q() * 256, 3, 2); } });
+    a.ajouter(new THREE.PlaneGeometry(5.4, 2.7).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: texMarelle, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 3.2, 0.012, 4.6);
+    s.add(volants(9, { oiseau: true, zone: [40, 6, 12], centre: [0, 17, -20], taille: 0.8, couleurs: [0xffffff, 0xcfd6e0], battement: 8, vitesse: 0.9 }));
+    s.add(volants(7, { zone: [24, 1.2, 6], centre: [0, 1.8, -7] }));
     s.add(arbres(arb, [0x5fae3c, 0x7cc24a]), buissons(bac), fleurs(fl, [0xff9a2e, 0xffffff, 0xffd93d]));
     for (const x of [-4.2, 4.2]) { a.ajouter(bloc(3, 0.22, 0.85, 0.06, T.beton), betonC, x, 0.62, -7.4); for (const q of [-1.1, 1.1]) a.ajouter(bloc(0.35, 0.55, 0.7, 0.05, T.beton), betonF, x + q, 0.27, -7.4); }
     for (let i = -6; i <= 6; i++) if (i) { a.ajouter(tour([[0.17, 0], [0.17, 0.75], [0.12, 0.86], [0.0001, 0.9]], 18), metal, i * 2.1, 0, -4.2); a.ajouter(new THREE.CylinderGeometry(0.176, 0.176, 0.12, 18), orange, i * 2.1, 0.62, -4.2); }
@@ -110,6 +121,8 @@ export class Beton extends Niveau {
   }
 
   update(dt) {
+    // les gouttes de la fontaine
+    if (Math.random() < dt * 45) this.fx.jet(new THREE.Vector3(0, 2.3, -13), { n: 2, forme: 'poussiere', couleurs: [0xffffff, 0xbfe8ff], vitesse: 1.1, haut: 3.2, gravite: 8, vie: 1.1, taille: 0.55 });
     if (!this.tombe) return;
     const b = this.bouteille.objet;
     if (this.enJeu) b.position.y -= this.vitesse * dt;
