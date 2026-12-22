@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { nettoyer, ciel } from '../engine/materials.js';
+import { nettoyer } from '../engine/materials.js';
+import { creerCiel } from '../engine/ciel.js';
 
 // Modèle commun à tous les niveaux.
 // Pour créer un nouveau niveau : copier un fichier de ce dossier, changer
@@ -21,6 +22,7 @@ export class Niveau {
     this.scene = new THREE.Scene();
     this.temps = 0;           // secondes depuis le début du défi
     this.minuteries = [];
+    this.aLiberer = [];       // images de ciel à effacer en quittant le niveau
     this.camCible = new THREE.Vector3();
     this.camPos = new THREE.Vector3();
   }
@@ -45,15 +47,35 @@ export class Niveau {
     }
   }
 
-  // Lumière de base : soleil + ciel
-  lumieres({ ciel: cCiel = 0xbfe6ff, sol: cSol = 0x6b8f3a, intensite = 1.0, soleil = 0xffffff, dir = [5, 10, 6] } = {}) {
-    this.scene.add(new THREE.HemisphereLight(cCiel, cSol, 1.5 * intensite));
-    const d = new THREE.DirectionalLight(soleil, 1.8 * intensite);
-    d.position.set(...dir);
-    this.scene.add(d);
+  // Ciel peint (dégradé + nuages + soleil) qui éclaire aussi toute la scène.
+  // options : voir creerCiel() dans js/engine/ciel.js
+  ciel(options) {
+    const c = creerCiel(this.game.renderer, options);
+    this.aLiberer.push(c.cible, c.env);
+    this.scene.add(c.dome);
+    this.scene.environment = c.env.texture;
+    return c;
   }
 
-  fondCiel(haut, bas, milieu) { this.scene.add(ciel(haut, bas, milieu)); }
+  // Soleil avec de vraies ombres + lumière douce du ciel. zone = largeur de décor qui reçoit des ombres.
+  lumieres({ ambiance = 0.55, ciel: cCiel = 0xbfe6ff, sol: cSol = 0x6b8f3a, douce = 0.5, soleil = 0xffffff, force = 3, dir = [5, 10, 6], zone = 44, centre = [0, 0, 0] } = {}) {
+    this.scene.environmentIntensity = ambiance;
+    this.scene.add(new THREE.HemisphereLight(cCiel, cSol, douce));
+    const d = this.soleil = new THREE.DirectionalLight(soleil, force);
+    this.dirSoleil = new THREE.Vector3(...dir).normalize().multiplyScalar(60);
+    d.userData.ombres = true; d.castShadow = true;
+    const c = d.shadow.camera; c.left = -zone / 2; c.right = zone / 2; c.top = zone / 2; c.bottom = -zone / 2; c.near = 1; c.far = 140;
+    d.shadow.bias = -0.0004; d.shadow.normalBias = 0.05; d.shadow.radius = 2.5;
+    this.scene.add(d, d.target);
+    this.ombresSur(...centre);
+  }
+
+  // Déplace la zone d'ombres (par petits pas, pour que les bords des ombres ne tremblent pas).
+  ombresSur(x, y = 0, z = 0) {
+    const p = 2;
+    this.soleil.target.position.set(Math.round(x / p) * p, y, Math.round(z / p) * p);
+    this.soleil.position.copy(this.soleil.target.position).add(this.dirSoleil);
+  }
 
   // La caméra suit doucement un point.
   suivreCamera(cible, decalage, dt, lissage = 5, regardDecalage = new THREE.Vector3(0, 1, 0)) {
@@ -93,5 +115,5 @@ export class Niveau {
   perdre(raison) { this.game.perdreVie(raison); }
   get enJeu() { return this.game.etat === 'jeu'; }
 
-  detruire() { nettoyer(this.scene); this.scene.clear(); }
+  detruire() { nettoyer(this.scene); for (const o of this.aLiberer) o.dispose(); this.scene.clear(); }
 }

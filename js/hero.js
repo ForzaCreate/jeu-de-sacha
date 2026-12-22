@@ -26,8 +26,9 @@ export class Hero {
     plateformes = [],           // boîtes sur lesquelles on peut monter
     saut = true,
     vitesse = CONFIG.vitesseGobo,
+    poussieres = [0xffffff, 0xe8e0d0], // couleur de la poussière sous ses pieds
   }) {
-    Object.assign(this, { limites, profondeur, sol, plateformes, peutSauter: saut, vitesseMax: vitesse });
+    Object.assign(this, { limites, profondeur, sol, plateformes, peutSauter: saut, vitesseMax: vitesse, poussieres });
   }
 
   placer(x, y, z, direction = Math.PI / 2) {
@@ -90,7 +91,7 @@ export class Hero {
     const h = this.hauteurSol(this.pos.x, this.pos.z, this.pos.y);
     if (this.pos.y <= h) {
       if (!this.auSol && this.vel.y < -8) {
-        this.game.fx.jet(this.pos, { n: 8, couleurs: [0xffffff, 0xdddddd], vitesse: 2, haut: 1, vie: 0.4, taille: 0.8 });
+        this.game.fx.jet(this.pos, { n: 10, forme: 'poussiere', couleurs: this.poussieres, vitesse: 2.4, haut: 0.5, gravite: 1, vie: 0.5, taille: 1.3 });
         this.game.audio.sfx('atterrit');
       }
       this.pos.y = h; this.vel.y = 0; this.auSol = true;
@@ -104,7 +105,7 @@ export class Hero {
     this.poussiere = (this.poussiere || 0) - dt * vitesse;
     if (this.auSol && this.poussiere <= 0 && vitesse > 3) {
       this.poussiere = 1.6;
-      this.game.fx.jet(this.pos, { n: 2, couleurs: [0xffffff, 0xe8e0d0], vitesse: 0.8, gravite: 0, haut: 0.6, vie: 0.35, taille: 0.9 });
+      this.game.fx.jet(this.pos, { n: 2, forme: 'poussiere', couleurs: this.poussieres, vitesse: 0.7, gravite: 0, haut: 0.4, vie: 0.5, taille: 1 });
     }
     if (!(this.tournoie > 0)) {
       if (vitesse > 0.5) this.direction = Math.atan2(this.vel.x, this.vel.z);
