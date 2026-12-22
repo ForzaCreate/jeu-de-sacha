@@ -14,9 +14,8 @@ Le héros **Gobo** traverse une suite de scènes, et chaque scène est un nouvea
 | **Z** / **S** (ou flèches ↑ ↓) | aller vers le fond / vers l'avant (dans certaines scènes) |
 | **Espace** | sauter |
 | **N** | sauter d'un mur à l'autre (dans la prairie) |
-| **5** | coup d'épée (niveau 10) |
-| **O** puis **V** | viser avec l'arc, puis tirer (niveau 9) |
-| **Clic de souris** | toucher Giga, les zombies et le boss |
+| **Clic droit** | viser avec l'arc (niveau 9) |
+| **Clic de souris** | toucher Giga, les zombies et le boss, tirer avec l'arc, frapper avec l'épée |
 | **Échap** ou **P** | pause |
 | **M** | couper / remettre le son |
 | **F** | afficher le nombre d'images par seconde |
@@ -35,10 +34,10 @@ Les touches marchent aussi bien sur un clavier AZERTY (Z Q S D) que QWERTY (W A 
 Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Trois boutons : **Accueil** (retour au salon),
 **Recommencer**, et **Suivant**. Avec Suivant, Giga tord les barreaux, s'enfuit, et l'aventure continue :
 
-7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis cliquer sur la flèche.
+7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis dépasser le panneau.
 8. **Le souterrain** : éviter les boules à pics, s'abriter sous la planche, sauter sur le bouton rouge, puis sur le grand pic.
-9. **La tourelle de l'archer** : éviter les flèches, prendre l'arc, viser (O) et tirer (V), puis cliquer sur la flèche.
-10. **Le gros ogre** : prendre l'épée, frapper 25 fois (5), sauter quand la batte tape le sol, puis cliquer sur le panneau.
+9. **La tourelle de l'archer** : éviter les flèches, prendre l'arc, viser (clic droit) et tirer (clic gauche), puis dépasser le panneau.
+10. **Le gros ogre** : prendre l'épée, frapper 25 fois (clic gauche), sauter quand la batte tape le sol, sortir du rond rouge ou être en l'air quand il retombe, puis dépasser le panneau.
 11. **Le duel avec Giga** : sauter par-dessus les balles de son pistolet-jouet et cliquer 45 fois sur elle.
 
 À la fin, l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » dit « Bientôt » en attendant la suite.

@@ -3,6 +3,7 @@ import { creerGobo } from './models/personnages.js';
 import { CONFIG } from './config.js';
 
 const LARGEUR = 0.55; // la moitié de la largeur de Gobo, contre les murs
+const large = (b) => b.marge ?? LARGEUR; // un bloc aux bords arrondis peut avoir une marge plus petite
 
 // Gobo, le héros. Le même d'un niveau à l'autre : chaque niveau le place et règle ses limites.
 export class Hero {
@@ -29,7 +30,7 @@ export class Hero {
     saut = true,
     vitesse = CONFIG.vitesseGobo,
     poussieres = [0xffffff, 0xe8e0d0], // couleur de la poussière sous ses pieds
-    solides = [],               // blocs qu'on ne peut pas traverser : { x0, x1, y0, y1 }
+    solides = [],               // blocs qu'on ne peut pas traverser : { x0, x1, y0, y1, marge }
     murs = null,                // deux murs face à face : N = sauter de l'un à l'autre
   }) {
     Object.assign(this, { limites, profondeur, sol, plateformes, peutSauter: saut, vitesseMax: vitesse, poussieres, solides, murs });
@@ -64,7 +65,7 @@ export class Hero {
       if (Math.abs(x - p.x) < p.l / 2 + 0.2 && Math.abs(z - p.z) < p.p / 2 + 0.2 && yActuel >= p.h - 0.35) h = Math.max(h, p.h);
     }
     for (const b of this.solides) {
-      if (x + LARGEUR > b.x0 && x - LARGEUR < b.x1 && yActuel >= b.y1 - 0.2) h = Math.max(h, b.y1);
+      if (x + large(b) > b.x0 && x - large(b) < b.x1 && yActuel >= b.y1 - 0.2) h = Math.max(h, b.y1);
     }
     return h;
   }
@@ -75,14 +76,14 @@ export class Hero {
     p.x = THREE.MathUtils.clamp(p.x + v.x * dt, this.limites.minX, this.limites.maxX);
     p.z = THREE.MathUtils.clamp(p.z + v.z * dt, this.limites.minZ, this.limites.maxZ);
     for (const b of this.solides) {
-      if (p.x + LARGEUR <= b.x0 || p.x - LARGEUR >= b.x1 || p.y >= b.y1 - 0.2 || p.y + haut <= b.y0) continue;
-      p.x = p.x < (b.x0 + b.x1) / 2 ? b.x0 - LARGEUR : b.x1 + LARGEUR;
+      if (p.x + large(b) <= b.x0 || p.x - large(b) >= b.x1 || p.y >= b.y1 - 0.2 || p.y + haut <= b.y0) continue;
+      p.x = p.x < (b.x0 + b.x1) / 2 ? b.x0 - large(b) : b.x1 + large(b);
       v.x = 0;
     }
     const avant = p.y;
     p.y += v.y * dt;
     if (v.y > 0) for (const b of this.solides) { // la tête cogne
-      if (p.x + LARGEUR > b.x0 && p.x - LARGEUR < b.x1 && avant + haut <= b.y0 + 0.1 && p.y + haut > b.y0) { p.y = b.y0 - haut; v.y = 0; }
+      if (p.x + large(b) > b.x0 && p.x - large(b) < b.x1 && avant + haut <= b.y0 + 0.1 && p.y + haut > b.y0) { p.y = b.y0 - haut; v.y = 0; }
     }
     return this.hauteurSol(p.x, p.z, Math.max(avant, p.y));
   }
