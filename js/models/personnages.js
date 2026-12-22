@@ -168,9 +168,10 @@ export function creerGiga() {
   // Tout petit corps rouge avec un ventre blanc
   piece(corps, G.capsule, rouge, [0, 0.38, 0], [0.16, 0.12, 0.14], [0, 0, 0], trait);
   piece(corps, G.sphere, blanc, [0, 0.36, 0.11], [0.09, 0.1, 0.05]);
-  for (const sx of [-1, 1]) { // petits bras
-    piece(corps, G.capsule, rouge, [sx * 0.2, 0.42, 0.02], [0.042, 0.07, 0.042], [0, 0, sx * 0.7], trait);
-    piece(corps, G.sphereBas, blanc, [sx * 0.28, 0.35, 0.03], 0.052, [0, 0, 0], trait);
+  const petitsBras = groupe(corps); // à part : on les cache quand elle attrape les barreaux de sa cage
+  for (const sx of [-1, 1]) {
+    piece(petitsBras, G.capsule, rouge, [sx * 0.2, 0.42, 0.02], [0.042, 0.07, 0.042], [0, 0, sx * 0.7], trait);
+    piece(petitsBras, G.sphereBas, blanc, [sx * 0.28, 0.35, 0.03], 0.052, [0, 0, 0], trait);
   }
   const jambeG = groupe(corps, -0.07, 0.2, 0), jambeD = groupe(corps, 0.07, 0.2, 0);
   for (const j of [jambeG, jambeD]) {
@@ -213,7 +214,7 @@ export function creerGiga() {
   let t = Math.random() * 10;
   let tEtourdie = 0;
   return {
-    objet: racine, ombre: sh, rayon: 0.55, hauteur: 1.9, tete,
+    objet: racine, petitsBras, ombre: sh, rayon: 0.55, hauteur: 1.9, tete,
     touchee() { tEtourdie = 0.7; },
     anim(dt, { vitesse = 0, vole = false } = {}) {
       t += dt * 8;

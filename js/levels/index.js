@@ -6,5 +6,9 @@ import { Volcan } from './3-volcan.js';
 import { Plaine } from './4-plaine.js';
 import { Ville } from './5-ville.js';
 import { Beton } from './6-beton.js';
+import { Prairie } from './7-prairie.js';
 
-export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton];
+export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie];
+
+// Après ce nombre de niveaux : l'écran cœur, où Giga est en cage. La suite commence quand elle s'enfuit.
+export const PREMIERE_PARTIE = 6;
