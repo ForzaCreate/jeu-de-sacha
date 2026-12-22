@@ -25,7 +25,7 @@ Les touches marchent aussi bien sur un clavier AZERTY (Z Q S D) que QWERTY (W A 
 1. **La colline** : Gobo avance jusqu'à la maison orange.
 2. **Dans la maison** : Gobo va voir Giga… « Un voleur a volé ! »
 3. **Le volcan** : sauter par-dessus 10 tambours qui roulent.
-4. **La plaine** : Giga file partout, il faut cliquer 10 fois sur elle.
+4. **La plaine** : Giga file partout, il faut cliquer 10 fois sur elle pendant qu'elle bouge (immobile, ça ne compte pas).
 5. **La ville des zombies** : cliquer sur les zombies (ils deviennent des soleils), puis battre le boss zombie (15 clics).
 6. **La pluie de jus d'orange** : attraper 10 bouteilles avant qu'elles touchent le sol.
 
