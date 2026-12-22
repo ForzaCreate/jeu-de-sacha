@@ -197,6 +197,31 @@ export function rochers(points, couleur = 0xa9a49a, opts = {}) {
   return g;
 }
 
+// Un rocher ajusté à une boîte { x0, x1, y0, y1 } : on voit exactement où Gobo peut marcher.
+export function pierre(b, { ry = 0, dessous = 0, profondeur = 2.9, couleur = 0xb4b6c4 } = {}) {
+  const g = new THREE.Group();
+  g.add(rochers([{ x: 0, y: 0, z: 0, s: 1, ry }], couleur));
+  const boite = new THREE.Box3().setFromObject(g), t = boite.getSize(new THREE.Vector3());
+  g.scale.set((b.x1 - b.x0) * 1.06 / t.x, (b.y1 - b.y0 + dessous) * 1.04 / t.y, profondeur / t.z);
+  g.position.set((b.x0 + b.x1) / 2, b.y1 - boite.max.y * g.scale.y, 0);
+  return g;
+}
+
+// Halo de lumière posé devant une torche ou une flamme : bien moins cher qu'une vraie lampe.
+let imgHalo = null;
+export function halo(couleur, taille, x, y, z, force = 0.55) {
+  if (!imgHalo) imgHalo = texCanvas(128, 128, (g) => {
+    const d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.3, 'rgba(255,255,255,.4)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = d; g.fillRect(0, 0, 128, 128);
+  });
+  const mt = new THREE.MeshBasicMaterial({ map: imgHalo, color: couleur, transparent: true, opacity: force, blending: THREE.AdditiveBlending, depthWrite: false });
+  mt.userData.texPartagee = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(taille, taille), mt);
+  m.position.set(x, y, z);
+  return m;
+}
+
 // ---------------------------------------------------------------- NUAGES EN 3D
 export function nuages(n, rayon, hauteur, couleur = 0xffffff, graine = 6) {
   const r = alea(graine), l = [];
@@ -241,13 +266,16 @@ export function panache({ n = 40, hauteur = 40, largeur = 8, couleurBas = 0xff7a
 
 // ---------------------------------------------------------------- LAVE
 // La lave coule vraiment : des croûtes sombres qui dérivent sur un feu très lumineux.
-export function lave(geo, { echelle = 0.09, vitesse = 1, croute = 0.5, direction = [1, 0.35], brouillard = true } = {}) {
+export function lave(geo, { echelle = 0.09, vitesse = 1, croute = 0.5, direction = [1, 0.35], brouillard = true, houle = 0 } = {}) {
   const m = new THREE.ShaderMaterial({
     fog: brouillard,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), temps: { value: 0 }, bruit: { value: textureBruit() }, e: { value: echelle }, cr: { value: croute }, dir: { value: new THREE.Vector2(...direction) } },
-    vertexShader: `varying vec2 p;
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), temps: { value: 0 }, bruit: { value: textureBruit() }, e: { value: echelle }, cr: { value: croute }, houle: { value: houle }, dir: { value: new THREE.Vector2(...direction) } },
+    vertexShader: `varying vec2 p; uniform float temps, houle;
       #include <fog_pars_vertex>
-      void main() { p = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+      void main() { p = uv; vec3 q = position; vec2 w = (modelMatrix * vec4(position, 1.0)).xz;
+        // petites vagues : seulement en surface (y proche de 0)
+        q.y += houle * clamp(1.0 + position.y, 0.0, 1.0) * (sin(w.x * 1.5 + w.y * 0.6 + temps * 1.6) + 0.6 * sin(w.x * 0.7 - w.y * 0.4 - temps * 1.1));
+        vec4 mvPosition = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
     fragmentShader: `varying vec2 p; uniform sampler2D bruit; uniform float temps, e, cr; uniform vec2 dir;

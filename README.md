@@ -14,6 +14,7 @@ Le héros **Gobo** traverse une suite de scènes, et chaque scène est un nouvea
 | **Z** / **S** (ou flèches ↑ ↓) | aller vers le fond / vers l'avant (dans certaines scènes) |
 | **Espace** | sauter |
 | **N** | sauter d'un mur à l'autre (dans la prairie) |
+| **O** puis **V** | viser avec l'arc, puis tirer (niveau 9) |
 | **Clic de souris** | toucher Giga, les zombies et le boss |
 | **Échap** ou **P** | pause |
 | **M** | couper / remettre le son |
@@ -34,11 +35,13 @@ Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Troi
 **Recommencer**, et **Suivant**. Avec Suivant, Giga tord les barreaux, s'enfuit, et l'aventure continue :
 
 7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis cliquer sur la flèche.
+8. **Le souterrain** : éviter les boules à pics, s'abriter sous la planche, sauter sur le bouton rouge, puis sur le grand pic.
+9. **La tourelle de l'archer** : éviter les flèches, prendre l'arc, viser (O) et tirer (V), puis cliquer sur la flèche.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 7).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 9).
 
 ## Des graphismes qui s'adaptent au PC
 

@@ -39,6 +39,7 @@ export class Hero {
   placer(x, y, z, direction = Math.PI / 2) {
     this.pos.set(x, y, z);
     this.objet.scale.setScalar(1);
+    this.objet.visible = true;
     this.tournoie = 0;
     this.vel.set(0, 0, 0);
     this.direction = direction;

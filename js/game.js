@@ -182,17 +182,17 @@ export class Game {
 
   ajouterScore(n) { this.score += n; this.hud.score(this.score); }
 
-  niveauReussi() {
+  niveauReussi({ message = 'Bravo !', saut = true, delai = 1.8 } = {}) {
     if (this.etat !== 'jeu') return;
     this.etat = 'fini';
     this.hud.viseur(false);
     this.hud.objectif('');
-    this.audio.sfx('bravo');
-    this.hud.message('Bravo !', 1.8);
-    // Gobo saute de joie
-    this.hero.vel.y = 9; this.hero.auSol = false;
-    this.fx.jet(this.hero.pos.clone().setY(this.hero.pos.y + 2), { n: 30, couleurs: [0xffe14d, 0xff5d8f, 0x5dd6ff, 0xffffff], vitesse: 4 });
-    this.attendre(1.8, () => {
+    if (message) { this.audio.sfx('bravo'); this.hud.message(message, 1.8); }
+    if (saut) { // Gobo saute de joie
+      this.hero.vel.y = 9; this.hero.auSol = false;
+      this.fx.jet(this.hero.pos.clone().setY(this.hero.pos.y + 2), { n: 30, couleurs: [0xffe14d, 0xff5d8f, 0x5dd6ff, 0xffffff], vitesse: 4 });
+    }
+    this.attendre(delai, () => {
       if (this.index + 1 === PREMIERE_PARTIE) this.victoire();
       else if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
       else this.fin();

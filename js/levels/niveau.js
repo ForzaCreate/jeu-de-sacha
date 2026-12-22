@@ -111,7 +111,7 @@ export class Niveau {
     if (pos) this.hud.flottant(pos, (n > 0 ? '+' : '') + n);
   }
   objectif(texte) { this.hud.objectif(texte); }
-  gagner() { this.game.niveauReussi(); }
+  gagner(options) { this.game.niveauReussi(options); }     // { message, saut, delai } pour une fin spéciale
   perdre(raison) { this.game.perdreVie(raison); }
   get enJeu() { return this.game.etat === 'jeu'; }
 
