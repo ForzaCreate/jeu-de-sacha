@@ -7,18 +7,19 @@ import { arbres, buissons, fleurs, foretLointaine, herbe, nuages, pierre, terrai
 
 // Les obstacles, vus de côté : x0-x1 = de gauche à droite, y0-y1 = de bas en haut. On ne peut pas les traverser.
 const PIERRE = { x0: -7.1, x1: -4.9, y0: 0, y1: 1.15 };
-const PIERRE_BASSE = { x0: -1.4, x1: 3.2, y0: 0, y1: 1.0 }, PIERRE_HAUTE = { x0: -1.4, x1: 3.2, y0: 3.75, y1: 6.2 };
+const PIERRE_BASSE = { x0: -1.4, x1: 3.2, y0: 0, y1: 1.0 }, PIERRE_HAUTE = { x0: -1.4, x1: 3.2, y0: 4.2, y1: 6.6 };
+// Le dessous de la pierre haute est arrondi : la tête de Gobo ne cogne que là où on voit vraiment la pierre.
+const COGNE = { x0: -0.7, x1: 2.5, y0: 4.2, y1: 6.6, marge: 0.1 };
 const MUR = { x0: 9.4, x1: 10.7, y0: 4.6, y1: 12.2 }, FALAISE = { x0: 13.7, x1: 34, y0: 0, y1: 9.2 };
 const PICS = [9.6, 10.5], PANNEAU = 22;
 
 // Niveau 7 — la prairie (idée de Sacha, 22/12/2026). Giga s'est enfuie : Gobo court, saute sur les pierres
-// et par-dessus les deux pics, grimpe entre les deux murs avec N, puis on clique sur la flèche.
+// et par-dessus les deux pics, grimpe entre les deux murs avec N, puis dépasse le panneau avec la flèche.
 export class Prairie extends Niveau {
   static titre = 'La prairie';
   static icone = '🏃';
   static consigne = '<b>Rattrape la voleuse !</b><br><b>Espace</b> : sauter au-dessus des obstacles.<br><b>N</b> : sauter d’un mur à l’autre. Attention aux pics !';
   static musique = 'plaine';
-  static clics = true;
 
   creer() {
     const s = this.scene, r = alea(707);
@@ -69,13 +70,12 @@ export class Prairie extends Niveau {
     const f = new THREE.Shape(); [[-1, 0.24], [0.15, 0.24], [0.15, 0.62], [1.05, 0], [0.15, -0.62], [0.15, -0.24], [-1, -0.24]].forEach((p, i) => f[i ? 'lineTo' : 'moveTo'](...p));
     mesh(new THREE.ExtrudeGeometry(f, { depth: 0.08, bevelEnabled: false }), basic(0xffffff), 0, 0, 0.11, this.panneau);
     s.add(this.panneau);
-    this.cible = { objet: this.panneau, rayonClic: 1.9, centreY: 0 };
 
     s.add(this.hero.objet);
     this.hero.placer(-14, 0, 0, Math.PI / 2);
     this.hero.reglages({
       limites: { minX: -16, maxX: 27, minZ: 0, maxZ: 0 }, profondeur: false, poussieres: [0xd2e8b8, 0xe8f2d8],
-      solides: [PIERRE, PIERRE_BASSE, PIERRE_HAUTE, MUR, FALAISE],
+      solides: [PIERRE, PIERRE_BASSE, COGNE, MUR, FALAISE],
       murs: { gauche: { x: MUR.x1, y0: MUR.y0, y1: MUR.y1 }, droite: { x: FALAISE.x0, y0: 0, y1: FALAISE.y1 }, pas: 1.9 },
     });
     this.regarder(null);
@@ -93,13 +93,6 @@ export class Prairie extends Niveau {
     this.enHaut = false;
   }
 
-  clic(rayon) {
-    if (!this.enJeu || !this.cibleTouchee(rayon, [this.cible])) return;
-    if (!this.enHaut) { this.hud.flottant(this.panneau.position.clone(), 'Monte d’abord !'); return; }
-    this.audio.sfx('clic');
-    this.gagner();
-  }
-
   update(dt) {
     const h = this.hero, p = h.pos;
     this.regarder(dt);
@@ -110,10 +103,11 @@ export class Prairie extends Niveau {
       this.perdre('Gobo a touché les pics');
       return;
     }
+    if (this.enHaut && p.x > PANNEAU) { this.audio.sfx('etoile'); this.gagner(); return; }
     if (!this.enHaut && h.auSol && p.y > FALAISE.y1 - 0.1) {
       this.enHaut = true;
       this.audio.sfx('etoile');
-      this.hud.etiquette('Clique sur la flèche !', 'Tu as réussi à monter');
+      this.hud.etiquette('Suis la flèche !', 'Dépasse le panneau pour continuer');
     }
   }
 }

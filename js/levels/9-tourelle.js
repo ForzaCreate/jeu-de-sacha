@@ -11,15 +11,16 @@ const ARC = 2;                            // là où l'arc est posé
 const MUR = { x0: -12.4, x1: -11.2, y0: 0, y1: 4.4 }; // le mur qui protège Gobo de la lave
 const ENTRE_TIRS = 1.9, VITESSE = 10;     // l'archer tire toutes les 1,9 s, des flèches assez lentes pour les esquiver
 const VITESSE_GOBO = 34;
+const SORTIE = 6.8, ABRI = -10.1;         // le panneau ; à gauche de ABRI, Gobo est collé au mur
 
 // Niveau 9 — la tourelle de l'archer (idée de Sacha, 22/12/2026) : éviter les flèches, prendre l'arc,
-// O pour viser (rond et traits au milieu de l'écran), V pour tirer. Puis cliquer sur le bouton avec la flèche.
+// clic droit pour viser (rond et traits au milieu de l'écran), clic gauche pour tirer. Puis dépasser le panneau.
+// Collé au mur de gauche, Gobo est à l'abri.
 export class Tourelle extends Salle {
   static titre = 'La tourelle de l’archer';
   static icone = '🏹';
-  static consigne = '<b>Un archer te tire dessus !</b> Évite ses flèches et va chercher l’arc.<br><b>O</b> : viser, avec la souris &nbsp;·&nbsp; <b>V</b> : tirer';
+  static consigne = '<b>Un archer te tire dessus !</b> Évite ses flèches et va chercher l’arc.<br>Collé au mur de gauche, tu es à l’abri.<br><b>Clic droit</b> : viser &nbsp;·&nbsp; <b>Clic gauche</b> : tirer';
   static musique = 'ville';
-  static clics = true;
 
   creer() {
     const s = this.scene;
@@ -46,13 +47,13 @@ export class Tourelle extends Salle {
     this.archer = creerArcher(); this.archer.objet.position.set(TOUR, HAUT, -0.7); this.archer.objet.rotation.y = -0.9; s.add(this.archer.objet);
     // des flèches prêtes d'avance : on les réutilise, rien n'est fabriqué pendant le jeu
     this.fleches = Array.from({ length: 8 }, () => { const objet = creerFleche(); objet.visible = false; s.add(objet); return { objet, v: new THREE.Vector3(), etat: 'libre', t: 0 }; });
-    this.bouton = creerPanneauFleche(1.3, 1.3, 1.7); this.bouton.position.set(7.2, 2.2, 1); this.bouton.visible = false; s.add(this.bouton);
-    this.cible = { objet: this.bouton, rayonClic: 1.1, centreY: 0.001 };
+    this.bouton = creerPanneauFleche(1.3, 1.3, 1.7); this.bouton.position.set(SORTIE, 2.2, -1); this.bouton.visible = false; s.add(this.bouton);
 
     s.add(this.hero.objet);
     this.hero.placer(-8.5, 7, 0, Math.PI / 2); // il arrive du trou, par le haut
     this.hero.auSol = false;
-    this.hero.reglages({ limites: { minX: -10.6, maxX: TOUR - 2.5, minZ: 0, maxZ: 0 }, profondeur: false, poussieres: [0xcfc6d6, 0xa8a0b0] });
+    this.limites = { minX: -10.6, maxX: 5.4, minZ: 0, maxZ: 0 };
+    this.hero.reglages({ limites: this.limites, profondeur: false, poussieres: [0xcfc6d6, 0xa8a0b0] });
     this.phase = 'chercher'; this.attente = 1; this.vise = false; this.lacet = 0; this.tangage = 0; this.recharge = 0;
     this.regarder(null);
   }
@@ -65,7 +66,7 @@ export class Tourelle extends Salle {
     this.ombresSur(x, 0, 0);
   }
 
-  demarrer() { this.hud.viseur(false); this.hud.etiquette('Va chercher l’arc !', 'Évite les flèches de l’archer'); }
+  demarrer() { this.hud.etiquette('Va chercher l’arc !', 'Évite les flèches de l’archer'); }
 
   prendreArc() {
     this.phase = 'arc';
@@ -75,10 +76,10 @@ export class Tourelle extends Salle {
     this.arc.scale.setScalar(0.8); this.arc.position.set(-0.72, 0.8, 0.3); this.arc.rotation.set(0, -1.2, 0);
     this.hero.objet.add(this.arc);
     this.halo.intensity = 0;
-    this.hud.etiquette('Tu as l’arc !', 'O : viser  ·  V : tirer');
+    this.hud.etiquette('Tu as l’arc !', 'Clic droit : viser  ·  Clic gauche : tirer');
   }
 
-  // O : la caméra se met dans les yeux de Gobo. L'archer arrête de tirer et se met à courir de gauche à droite.
+  // Clic droit : la caméra se met dans les yeux de Gobo. L'archer arrête de tirer et se met à courir de gauche à droite.
   viser(oui) {
     this.vise = oui;
     this.hero.controle = !oui; this.hero.objet.visible = !oui;
@@ -89,11 +90,11 @@ export class Tourelle extends Salle {
       this.scene.add(this.arc); this.arc.scale.setScalar(0.5);
       for (const f of this.fleches) if (f.etat === 'vole' && !f.aGobo) this.ranger(f);
       this.tournerX = this.tournerY = 0;
-      this.hud.etiquette('Vise bien l’archer !', 'Souris : tourner  ·  V : tirer  ·  O : arrêter de viser');
+      this.hud.etiquette('Vise bien l’archer !', 'Souris : tourner  ·  Clic gauche : tirer  ·  Clic droit : arrêter');
     } else {
       this.hero.objet.add(this.arc); this.arc.scale.setScalar(0.8); this.arc.position.set(-0.72, 0.8, 0.3); this.arc.rotation.set(0, -1.2, 0);
       this.attente = 1.2;
-      if (this.phase === 'arc') this.hud.etiquette('Tu as l’arc !', 'O : viser  ·  V : tirer');
+      if (this.phase === 'arc') this.hud.etiquette('Tu as l’arc !', 'Clic droit : viser  ·  Clic gauche : tirer');
     }
   }
 
@@ -113,6 +114,8 @@ export class Tourelle extends Salle {
     this.arc.position.copy(c.position).addScaledVector(d, 1.5 - this.recharge * 0.3).addScaledVector(cote, 0.62); this.arc.position.y -= 0.45;
     this.arc.quaternion.copy(c.quaternion); this.arc.rotateY(0.8);
   }
+
+  get aLAbri() { return this.hero.pos.x < ABRI; }
 
   ranger(f) { f.etat = 'libre'; f.objet.visible = false; }
 
@@ -145,6 +148,7 @@ export class Tourelle extends Salle {
   }
 
   toucheGobo(p, v) { // la pointe est un peu devant le milieu de la flèche
+    if (this.aLAbri) return false;
     const h = this.hero.pos, L = v.length(), x = p.x + v.x / L * 0.6, y = p.y + v.y / L * 0.6;
     return Math.abs(x - h.x) < 0.5 && y > h.y + 0.05 && y < h.y + 1.75;
   }
@@ -164,18 +168,35 @@ export class Tourelle extends Salle {
     this.apres(0.9, () => this.viser(false));
     this.apres(2.1, () => {
       this.bouton.visible = true; this.phase = 'sortie';
-      this.audio.sfx('point'); this.hud.viseur(true);
-      this.hud.etiquette('Archer battu !', 'Clique sur le bouton avec la flèche');
+      this.limites.maxX = TOUR - 2.5;
+      this.audio.sfx('point');
+      this.hud.etiquette('Archer battu !', 'Dépasse le panneau pour continuer');
     });
   }
 
-  clic(rayon) {
-    if (this.phase !== 'sortie' || !this.cibleTouchee(rayon, [this.cible])) return;
-    this.audio.sfx('clic'); this.gagner();
+  // Clic gauche : tirer
+  clic() {
+    if (this.phase !== 'arc') return;
+    const p = this.hero.pos;
+    if (!this.vise) { this.hud.flottant(p.clone().setY(p.y + 2.6), 'Clic droit pour viser !'); return; }
+    if (this.recharge || !this.direction) return;
+    this.recharge = 0.6;
+    const c = this.camera.position;
+    this.lancer(c.clone().addScaledVector(this.direction, 1.2), c.clone().addScaledVector(this.direction, 60), VITESSE_GOBO, true);
+  }
+
+  // Clic droit : un petit clic commence ou arrête la visée ; si on garde le bouton appuyé, elle s'arrête quand on le lâche.
+  clicDroit(dt) {
+    const d = this.game.input.droit;
+    this.tenu = (this.tenu || 0) + dt;
+    if (d.appuye) {
+      if (this.vise) this.viser(false);
+      else if (this.hero.auSol) { this.viser(true); this.tenu = 0; }
+    } else if (d.relache && this.vise && this.tenu > 0.4) this.viser(false);
   }
 
   update(dt) {
-    const h = this.hero, i = this.game.input, A = this.archer, o = A.objet;
+    const h = this.hero, A = this.archer, o = A.objet;
     this.lave.userData.avancer(dt); this.torches(dt);
     this.recharge = Math.max(0, this.recharge - dt);
     if (this.phase === 'chercher') { this.arc.rotation.y += dt * 1.6; this.arc.position.y = 1.5 + Math.sin(this.temps * 3) * 0.08; }
@@ -194,7 +215,7 @@ export class Tourelle extends Salle {
         this.attente -= dt; tend = THREE.MathUtils.clamp(1 - this.attente / 0.6, 0, 1);
         if (this.attente <= 0) {
           this.attente = ENTRE_TIRS;
-          this.lancer(new THREE.Vector3(o.position.x - 0.7, o.position.y + 1, 0), new THREE.Vector3(h.pos.x + h.vel.x * 0.25, 0.9, 0), VITESSE, false);
+          this.lancer(new THREE.Vector3(o.position.x - 0.7, o.position.y + 1, 0), new THREE.Vector3(this.aLAbri ? h.pos.x + 2.6 : h.pos.x + h.vel.x * 0.25, this.aLAbri ? 0.2 : 0.9, 0), VITESSE, false);
         }
       }
       o.rotation.y = Math.atan2(h.pos.x - o.position.x, 7) * 0.9;
@@ -205,15 +226,8 @@ export class Tourelle extends Salle {
     if (this.enJeu) {
       if (this.phase === 'chercher' && Math.abs(h.pos.x - ARC) < 0.9) this.prendreArc();
       else if (this.phase === 'arc') {
-        if (i.viserAppuye && (this.vise || h.auSol)) this.viser(!this.vise);
-        if (i.tirerAppuye) {
-          if (!this.vise) this.hud.flottant(h.pos.clone().setY(h.pos.y + 2.6), 'O pour viser !');
-          else if (!this.recharge && this.direction) {
-            this.recharge = 0.6;
-            const c = this.camera.position; this.lancer(c.clone().addScaledVector(this.direction, 1.2), c.clone().addScaledVector(this.direction, 60), VITESSE_GOBO, true);
-          }
-        }
-      }
+        this.clicDroit(dt);
+      } else if (this.phase === 'sortie' && h.pos.x > SORTIE) { this.audio.sfx('etoile'); this.gagner(); }
     }
     for (const f of this.fleches) this.avancerFleche(f, dt);
     if (this.bouton.visible) this.bouton.scale.setScalar(1 + Math.sin(this.temps * 5) * 0.05);

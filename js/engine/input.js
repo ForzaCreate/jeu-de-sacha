@@ -8,9 +8,6 @@ const HAUT = ['KeyW', 'ArrowUp'];          // Z en AZERTY
 const BAS = ['KeyS', 'ArrowDown'];
 const SAUT = ['Space'];
 const MUR = ['KeyN'];                    // sauter d'un mur à l'autre
-const VISER = ['KeyO'];                  // viser avec l'arc
-const TIRER = ['KeyV'];                  // tirer une flèche
-const EPEE = ['Digit5', 'Numpad5'];      // coup d'épée
 
 export class Input {
   constructor(element) {
@@ -18,6 +15,7 @@ export class Input {
     this.pressed = new Set();   // appuyées depuis la dernière image
     this.clicks = [];           // clics de cette image {x, y} en coordonnées écran normalisées (-1..1)
     this.mouse = { x: 0, y: 0, px: 0, py: 0 };
+    this.droit = { appuye: false, relache: false }; // clic droit : appuyé / relâché pendant cette image
     this.element = element;
 
     addEventListener('keydown', (e) => {
@@ -33,9 +31,11 @@ export class Input {
       this.mouse.y = -(e.clientY / innerHeight) * 2 + 1;
     });
     element.addEventListener('mousedown', (e) => {
+      if (e.button === 2) this.droit.appuye = true;
       if (e.button !== 0) return;
       this.clicks.push({ x: (e.clientX / innerWidth) * 2 - 1, y: -(e.clientY / innerHeight) * 2 + 1 });
     });
+    addEventListener('mouseup', (e) => { if (e.button === 2) this.droit.relache = true; });
     element.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -47,12 +47,9 @@ export class Input {
   get haut() { return this.any(HAUT); }
   get bas() { return this.any(BAS); }
   get saut() { return this.any(SAUT); }
-  get viserAppuye() { return this.anyPressed(VISER); }
-  get tirerAppuye() { return this.anyPressed(TIRER); }
-  get epeeAppuyee() { return this.anyPressed(EPEE); }
   get murAppuye() { return this.anyPressed(MUR); }
   get sautAppuye() { return this.anyPressed(SAUT); }
 
   // À appeler à la fin de chaque image.
-  finImage() { this.pressed.clear(); this.clicks.length = 0; }
+  finImage() { this.pressed.clear(); this.clicks.length = 0; this.droit.appuye = this.droit.relache = false; }
 }
