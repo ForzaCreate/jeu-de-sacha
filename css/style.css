@@ -76,6 +76,12 @@ html, body {
 }
 #chargement { background: #0b0820; font-size: 30px; z-index: 30; }
 #ecran-titre { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 100%); }
+/* Idée de Sacha : le salon, c'est l'endroit où on attend avant de jouer. */
+.cadre-salon {
+  position: absolute; top: 22px; left: 22px; padding: 10px 20px; font-size: clamp(16px, 1.75vw, 24px); font-weight: 600;
+  color: #fff; text-shadow: 0 2px 3px #000; border: 4px solid transparent; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.45);
+  background: linear-gradient(#0d0a2a, #0d0a2a) padding-box, linear-gradient(90deg, #2fe6a0, #2f9bff, #a855ff) border-box;
+}
 .titre-jeu {
   margin: 0; font-family: "Courier New", monospace; font-weight: 900;
   font-size: clamp(40px, 8vw, 96px); line-height: 1; letter-spacing: 6px;
