@@ -11,6 +11,7 @@ import { Hero } from './hero.js';
 import { NIVEAUX, PREMIERE_PARTIE } from './levels/index.js';
 import { Titre } from './scenes/titre.js';
 import { Victoire } from './scenes/victoire.js';
+import { Bravo } from './scenes/bravo.js';
 
 const $ = (id) => document.getElementById(id);
 const montrer = (id, oui) => $(id).classList.toggle('cache', !oui);
@@ -82,6 +83,7 @@ export class Game {
     $('btn-accueil').onclick = () => { if (this.etat === 'victoire') this.afficherTitre(); };
     $('btn-rejouer').onclick = () => { if (this.etat === 'victoire') this.nouvellePartie(0); };
     $('btn-suivant').onclick = () => this.fuiteDeGiga();
+    $('btn-superieur').onclick = () => { this.audio.sfx('clic'); $('fin-bientot').classList.add('visible'); }; // la suite sera inventée par Sacha
     $('btn-salon').onclick = () => { if (this.etat === 'fin') this.afficherTitre(); };
   }
 
@@ -260,13 +262,14 @@ export class Game {
     this.niveau.fuir(() => this.chargerNiveau(PREMIERE_PARTIE));
   }
 
-  // Le dernier niveau construit est réussi.
+  // Le dernier niveau est réussi : l'écran « Bravo ! » avec les 3 étoiles.
   async fin() {
     this.etat = 'transition';
     await transition.fermer();
     this.hud.montrer(false);
-    await this.changerScene(Titre);
+    await this.changerScene(Bravo);
     this.garderRecord();
+    $('fin-bientot').classList.remove('visible');
     $('fin-score').textContent = `Score total : ${this.score} ⭐`;
     montrer('ecran-fin', true);
     this.etat = 'fin';

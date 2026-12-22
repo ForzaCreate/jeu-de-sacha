@@ -14,6 +14,7 @@ Le héros **Gobo** traverse une suite de scènes, et chaque scène est un nouvea
 | **Z** / **S** (ou flèches ↑ ↓) | aller vers le fond / vers l'avant (dans certaines scènes) |
 | **Espace** | sauter |
 | **N** | sauter d'un mur à l'autre (dans la prairie) |
+| **5** | coup d'épée (niveau 10) |
 | **O** puis **V** | viser avec l'arc, puis tirer (niveau 9) |
 | **Clic de souris** | toucher Giga, les zombies et le boss |
 | **Échap** ou **P** | pause |
@@ -37,11 +38,15 @@ Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Troi
 7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis cliquer sur la flèche.
 8. **Le souterrain** : éviter les boules à pics, s'abriter sous la planche, sauter sur le bouton rouge, puis sur le grand pic.
 9. **La tourelle de l'archer** : éviter les flèches, prendre l'arc, viser (O) et tirer (V), puis cliquer sur la flèche.
+10. **Le gros ogre** : prendre l'épée, frapper 25 fois (5), sauter quand la batte tape le sol, puis cliquer sur le panneau.
+11. **Le duel avec Giga** : sauter par-dessus les balles de son pistolet-jouet et cliquer 45 fois sur elle.
+
+À la fin, l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » dit « Bientôt » en attendant la suite.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 9).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 11).
 
 ## Des graphismes qui s'adaptent au PC
 

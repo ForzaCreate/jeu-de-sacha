@@ -24,7 +24,7 @@
       <div id="hud-score">⭐ 0</div>
     </div>
     <div id="hud-boss" class="cache">
-      <div class="boss-nom">ROI ZOMBIE</div>
+      <div class="boss-nom" id="hud-boss-nom">ROI ZOMBIE</div>
       <div class="boss-barre"><div id="hud-boss-vie"></div></div>
     </div>
   </div>
@@ -51,7 +51,7 @@
     <div id="liste-niveaux" class="cache"></div>
     <p class="aide-touches">
       <b>Z Q S D</b> ou <b>flèches</b> : bouger &nbsp;·&nbsp; <b>Espace</b> : sauter &nbsp;·&nbsp; <b>Clic</b> : toucher Giga et les zombies<br>
-      <b>Échap</b> : pause &nbsp;·&nbsp; <b>N</b> : sauter d’un mur à l’autre &nbsp;·&nbsp; <b>O</b> et <b>V</b> : viser et tirer &nbsp;·&nbsp; <b>M</b> : couper le son
+      <b>Échap</b> : pause &nbsp;·&nbsp; <b>N</b> : sauter d’un mur à l’autre &nbsp;·&nbsp; <b>O</b> et <b>V</b> : viser et tirer &nbsp;·&nbsp; <b>5</b> : épée &nbsp;·&nbsp; <b>M</b> : couper le son
     </p>
   </div>
 
@@ -105,12 +105,19 @@
     </div>
   </div>
 
-  <!-- Fin des niveaux déjà construits -->
+  <!-- Écran « Bravo ! » avec les 3 étoiles, après le dernier niveau -->
   <div id="ecran-fin" class="ecran cache">
-    <h2 class="titre-fin">À suivre !</h2>
+    <h2 class="titre-fin">Bravo !</h2>
+    <svg class="etoiles" viewBox="0 0 720 250" role="img" aria-label="3 étoiles">
+      <defs><path id="une-etoile" d="M0,-92L26,-36 87,-28 42,14 54,74 0,45 -54,74 -42,14 -87,-28 -26,-36Z"/></defs>
+      <g transform="translate(130 145)"><use href="#une-etoile"/></g><g transform="translate(360 128) scale(1.22)"><use href="#une-etoile"/></g><g transform="translate(590 145)"><use href="#une-etoile"/></g>
+    </svg>
     <p id="fin-score"></p>
-    <p class="fin-texte">La suite de l’aventure arrive bientôt.</p>
-    <button id="btn-salon" class="btn-petit grand">Revenir au salon</button>
+    <div class="boutons">
+      <button id="btn-superieur" class="btn-petit grand">Niveau supérieur</button>
+      <button id="btn-salon" class="btn-petit grand">Revenir au salon</button>
+    </div>
+    <p id="fin-bientot">Bientôt ! La suite de l’aventure arrive.</p>
   </div>
 
   <div id="fondu"></div>

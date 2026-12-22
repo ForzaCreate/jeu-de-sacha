@@ -34,10 +34,11 @@ export class Hud {
     $('hud-objectif').classList.add('etiquette');
   }
   score(n) { $('hud-score').textContent = '⭐ ' + n; }
-  boss(vie, max) {
+  boss(vie, max, nom = 'ROI ZOMBIE') {
     const b = $('hud-boss');
     if (vie == null) { b.classList.add('cache'); return; }
     b.classList.remove('cache');
+    $('hud-boss-nom').textContent = nom;
     $('hud-boss-vie').style.width = Math.max(0, (vie / max) * 100) + '%';
   }
   mire(oui) { $('mire').classList.toggle('cache', !oui); } // le rond et les traits quand on vise avec l'arc
@@ -97,7 +98,8 @@ export class Hud {
       if (b.duree <= 0) { b.d.remove(); return false; }
       b.objet.getWorldPosition(v); v.y += b.hauteur;
       v.project(camera);
-      b.d.style.left = ((v.x + 1) / 2) * w + 'px';
+      const moitie = (b.largeur ??= b.d.offsetWidth) / 2 + 12;             // la bulle reste toujours dans l'écran
+      b.d.style.left = Math.min(w - moitie, Math.max(moitie, ((v.x + 1) / 2) * w)) + 'px';
       b.d.style.top = ((1 - v.y) / 2) * h + 'px';
       return true;
     });

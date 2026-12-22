@@ -85,3 +85,32 @@ export function creerFleche() {
   for (const r of [0, q]) a.ajouter(new THREE.BoxGeometry(0.28, 0.02, 0.24), rouge, 0, 0, -0.46, { rz: r });
   return a.finir();
 }
+
+// ---------------------------------------------------------------- ÉPÉE ET PISTOLET-JOUET
+// L'épée : la poignée est à l'origine, la lame monte.
+export function creerEpee() {
+  const a = new Assemblage(), or = mat(0xf0b93a, { metalness: 0.7, roughness: 0.3 }), lame = mat(0xd5dbea, { metalness: 0.8, roughness: 0.22 });
+  a.ajouter(bloc(0.2, 1.5, 0.06, 0.03), lame, 0, 1.05, 0);
+  a.ajouter(new THREE.ConeGeometry(0.1, 0.28, 4), lame, 0, 1.93, 0, { ry: Math.PI / 4, s: [1.35, 1, 0.45] });
+  a.ajouter(bloc(0.62, 0.12, 0.16, 0.04), or, 0, 0.28, 0);
+  a.ajouter(new THREE.CylinderGeometry(0.06, 0.06, 0.38, 16), mat(0x5b3fc4), 0, 0.05, 0);
+  a.ajouter(new THREE.SphereGeometry(0.1, 18, 12), or, 0, -0.18, 0);
+  return a.finir();
+}
+
+// Un pistolet en plastique bleu et orange, comme un jouet. Le canon pointe vers +z.
+export function creerPistolet() {
+  const a = new Assemblage(), bleu = mat(0x3d7cf0, { roughness: 0.35 }), orange = mat(0xff8a2a, { roughness: 0.35 });
+  a.ajouter(bloc(0.18, 0.18, 0.5, 0.05), bleu, 0, 0.12, 0.14);
+  a.ajouter(bloc(0.15, 0.3, 0.17, 0.05), orange, 0, -0.06, 0, { rx: 0.25 });
+  a.ajouter(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 20), orange, 0, 0.12, 0.42, { rx: Math.PI / 2 });
+  return a.finir();
+}
+
+// Grosse balle de jouet, avec des traits de vitesse derrière elle.
+export function creerBalle() {
+  const a = new Assemblage();
+  a.ajouter(new THREE.CapsuleGeometry(0.2, 0.22, 8, 18), mat(0xffb52e, { roughness: 0.3, emissive: 0xff8a00, emissiveIntensity: 0.35 }), 0, 0, 0, { rz: Math.PI / 2 });
+  for (const k of [-1, 0, 1]) a.ajouter(new THREE.CylinderGeometry(0.016, 0.016, 0.55, 6), basic(0xffffff), 0.75 + Math.abs(k) * 0.12, k * 0.14, 0, { rz: Math.PI / 2 });
+  return a.finir();
+}
