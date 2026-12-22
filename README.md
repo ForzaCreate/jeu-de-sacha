@@ -36,6 +36,15 @@ et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
 Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 6).
 
+## Des graphismes qui s'adaptent au PC
+
+Le bouton **Graphismes** de l'écran titre a trois positions :
+- **auto** (par défaut) : le jeu commence beau et s'allège tout seul s'il passe sous 50 images par seconde ;
+- **beaux** : toujours la meilleure qualité ;
+- **rapides** : toujours léger, pour un vieux PC.
+
+La touche **F** montre le nombre d'images par seconde et la qualité choisie.
+
 ## Publier le jeu sur Internet (GitHub Pages)
 
 1. Sur la page du dépôt GitHub, cliquer sur **Settings** (l'engrenage, en haut à droite).
@@ -57,6 +66,11 @@ js/levels/            UN FICHIER PAR NIVEAU
 js/levels/index.js    la liste des niveaux, dans l'ordre
 js/models/            les personnages et les décors en 3D
 js/engine/            les outils : clavier/souris, sons, affichage, transitions, particules
+  textures.js         les matières (herbe, bois, brique, roche…) calculées par l'ordinateur
+  materials.js        les couleurs, le vent, le contour des personnages
+  formes.js           pour fabriquer des formes fines et les coller ensemble (moins de travail pour le PC)
+  ciel.js             le ciel et sa lumière
+  rendu.js            ombres, halo lumineux et niveaux de qualité
 assets/sons/          les voix enregistrées dans le jeu Scratch
 assets/dessins/       les dessins de Sacha (accrochés au mur de la maison)
 vendor/               three.js, la bibliothèque 3D

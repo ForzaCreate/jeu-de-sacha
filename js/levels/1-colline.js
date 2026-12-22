@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { Niveau } from './niveau.js';
-import { toon, mesh } from '../engine/materials.js';
-import { arbres, nuages, maison, instances } from '../models/decor.js';
+import { mat, perso, mesh } from '../engine/materials.js';
+import { Assemblage, bloc, peindre } from '../engine/formes.js';
+import { alea } from '../engine/textures.js';
+import { arbres, buissons, fleurs, herbe, maison, nuages, rochers, terrain, vague, T } from '../models/decor.js';
 import { GEOS as G } from '../models/personnages.js';
 
 // Niveau 1 — d'après le premier décor de Sacha : la colline verte et la maison orange.
@@ -19,72 +21,89 @@ export class Colline extends Niveau {
   }
 
   creer() {
-    const s = this.scene;
-    this.fondCiel('#5fb6ff', '#d8f1ff');
-    s.fog = new THREE.Fog(0xcfeeff, 45, 140);
-    this.lumieres({ ciel: 0xd6f0ff, sol: 0x4c8a2a });
+    const s = this.scene, r = alea(101);
+    this.ciel({ haut: '#2f8fea', milieu: '#7cc4f8', bas: '#e4f5ff', sol: '#5b8a3a', soleil: [-6, 5, -7], nuages: 0.42 });
+    s.fog = new THREE.Fog(0xcfe9fb, 40, 190);
+    this.lumieres({ ciel: 0xd6f0ff, sol: 0x5c8a3a, soleil: 0xfff0d2, force: 3.3, dir: [-6, 9, 7], zone: 52 });
 
-    // Sol vert avec les collines
-    const geo = new THREE.PlaneGeometry(140, 60, 140, 20);
-    geo.rotateX(-Math.PI / 2);
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
-      // les collines sont plus hautes au fond, et le chemin suit la fonction hauteur()
+    // Sol vert avec les collines : hautes au fond, et le chemin suit la fonction hauteur()
+    const H = (x, z) => {
       const fond = z < -6 ? (-z - 6) * 0.25 * (1 + Math.sin(x * 0.12)) : 0;
-      p.setY(i, this.hauteur(x) + fond);
-    }
-    geo.computeVertexNormals();
-    const herbe = new THREE.Mesh(geo, toon(0x19c22a));
-    s.add(herbe);
+      const pres = Math.abs(z) > 2 ? vague(x * 1.6, z * 1.6) * 0.22 * Math.min(1, (Math.abs(z) - 2) / 3) : 0;
+      return this.hauteur(x) + fond + pres;
+    };
+    const cVert = (x, z, c) => {
+      const v = vague(x * 1.3 + 4, z * 1.3), t = vague(x * 0.45, z * 0.5 + 9);
+      c.setHSL(0.285 - v * 0.022 - t * 0.02, 0.62 + t * 0.06, 0.37 + v * 0.045 + t * 0.03);
+    };
+    const bordChemin = (x) => 1.25 + Math.sin(x * 0.9) * 0.14 + Math.sin(x * 2.3) * 0.08;
+    s.add(terrain({ l: 170, p: 74, cz: -10, nx: 230, nz: 90, hauteur: H, teinte: (x, z, c) => { cVert(x, z, c); c.multiplyScalar(1.25); } }));
 
-    // Le chemin (le trait noir du dessin devient un petit chemin de terre)
-    const pts = [];
-    for (let x = -40; x <= 31; x += 1) pts.push(new THREE.Vector3(x, this.hauteur(x) + 0.03, 0));
-    for (let i = 0; i < pts.length; i++) pts[i].y = this.hauteur(pts[i].x) + 0.04;
-    const bande = new THREE.Mesh(this.ruban(pts, 2.6), toon(0xd8b27a));
-    s.add(bande);
+    // Le chemin de terre (le trait noir du dessin), avec des bords irréguliers et de l'herbe qui déborde
+    s.add(this.chemin(bordChemin));
+    // Collines lointaines, en couches de plus en plus bleues
+    for (const [z, h, c, g] of [[-62, 11, 0x6fae62, 1], [-95, 19, 0x86b99a, 2], [-135, 30, 0xa3c6cf, 3]]) {
+      s.add(terrain({ l: 420, p: 60, cz: z, nx: 120, nz: 12, couleur: c, relief: 0.5, hauteur: (x, zz) => { const k = Math.cos((zz - z) / 60 * Math.PI); return k * h * (0.7 + 0.3 * Math.sin(x * 0.045 * (1 + g * 0.1) + g * 2) + 0.18 * Math.sin(x * 0.11 + g)) - 2; } }));
+    }
 
     // La maison orange aux fenêtres bleues
     this.maison = maison();
     this.maison.position.set(36, this.hauteur(36), -0.5);
     s.add(this.maison);
 
-    // Arbres, fleurs, nuages
+    // De l'herbe épaisse qui bouge au vent (plus dense près du chemin)
+    s.add(herbe(15000, (q) => {
+      const x = -48 + q() * 92, z = q() < 0.62 ? 7.5 - q() * 15 : -7.5 - q() * 15, b = bordChemin(x);
+      if (Math.abs(z) < b + 0.02 || (x > 32.6 && Math.abs(z + 0.5) < 2.9)) return null;
+      return { x, y: H(x, z) - 0.03, z, t: Math.abs(z) < b + 0.5 ? 0.6 : z < -7.5 ? 1.35 : 1 };
+    }, (x, z, c) => { cVert(x, z, c); c.multiplyScalar(1.28); }));
+
+    // Arbres, buissons, fleurs, nuages
     const pa = [];
-    for (let i = 0; i < 40; i++) {
-      const x = -45 + Math.random() * 90;
-      const z = -9 - Math.random() * 25;
-      if (Math.abs(x - 36) < 6 && z > -12) continue;
-      pa.push({ x, y: this.hauteur(x) + (-z - 6) * 0.25 * (1 + Math.sin(x * 0.12)) - 0.2, z, s: 0.8 + Math.random() * 0.9 });
+    for (let i = 0; i < 46; i++) {
+      const x = -52 + r() * 104, z = -8.5 - r() * 26;
+      if (Math.abs(x - 36) < 7 && z > -13) continue;
+      pa.push({ x, y: H(x, z) - 0.15, z, s: 0.95 + r() * 0.75 });
     }
     s.add(arbres(pa));
-    const fleurs = [];
-    const couleurs = [0xff5d8f, 0xffe14d, 0xffffff, 0xb36bff];
-    this.fleursMeshes = couleurs.map(() => []);
-    for (let i = 0; i < 160; i++) {
-      const x = -40 + Math.random() * 80, z = (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 6);
-      if (z < -6) continue;
-      fleurs.push({ x, z, c: i % couleurs.length });
+    const pb = []; for (let i = 0; i < 26; i++) { const x = -48 + r() * 82, z = -5 - r() * 5; pb.push({ x, y: H(x, z), z, s: 0.38 + r() * 0.35 }); }
+    pb.push({ x: 33.2, y: H(33, 3), z: 2.9, s: 0.5 }, { x: 35.2, y: H(35, 3), z: 2.9, s: 0.42 }, { x: 37.6, y: H(37, 3), z: 2.8, s: 0.52 });
+    s.add(buissons(pb));
+    const fl = [];
+    for (let i = 0; i < 90; i++) { // par petits bouquets
+      const cx = -44 + r() * 78, cz = (r() < 0.5 ? -1 : 1) * (2.1 + r() * 4.2);
+      for (let k = 0; k < 4; k++) { const x = cx + (r() - 0.5) * 1.3, z = cz + (r() - 0.5) * 1.1; if (Math.abs(z) > 1.6 && x < 32) fl.push({ x, y: H(x, z), z, ry: r() * 6.3, s: 1.1 + r() * 0.5 }); }
     }
-    couleurs.forEach((c, k) => {
-      const l = fleurs.filter((f) => f.c === k).map((f) => ({ x: f.x, y: this.hauteur(f.x) + 0.15, z: f.z, s: 0.14 }));
-      s.add(instances(G.sphereBas, toon(c), l));
-    });
-    s.add(nuages(10, 70, 22));
+    s.add(fleurs(fl));
+    s.add(nuages(9, 120, 34));
 
     // Petits rochers le long du chemin
-    const rochers = [];
-    for (let i = 0; i < 18; i++) {
-      const x = -38 + i * 4 + Math.random() * 2;
-      rochers.push({ x, y: this.hauteur(x), z: (i % 2 ? 1 : -1) * 2.0, s: 0.25 + Math.random() * 0.2 });
+    const ro = [];
+    for (let i = 0; i < 26; i++) {
+      const x = -40 + i * 2.8 + r() * 2, z = (i % 2 ? 1 : -1) * (1.7 + r() * 0.6);
+      ro.push({ x, y: H(x, z) + 0.03, z, s: 0.16 + r() * 0.24, ry: r() * 6 });
     }
-    s.add(instances(new THREE.DodecahedronGeometry(1, 0), toon(0x9aa0a6, { flatShading: true }), rochers));
+    for (let i = 0; i < 14; i++) { const x = -46 + r() * 84, z = -7 - r() * 12; ro.push({ x, y: H(x, z), z, s: 0.6 + r() * 0.9, ry: r() * 6 }); }
+    s.add(rochers(ro));
+
+    // Barrière en bois au bord du chemin, et un panneau vers la maison
+    const b = new Assemblage(), bois = mat(0xa9763f, { tex: 'bois', relief: 2, roughness: 0.9 });
+    for (const [x0, n] of [[-30, 5], [-9, 6], [17, 6]]) for (let i = 0; i <= n; i++) {
+      const x = x0 + i * 1.7, z = -2.5, y = H(x, z);
+      b.ajouter(bloc(0.17, 1.15, 0.17, 0.045, T.bois), bois, x, y + 0.45, z, { rz: (r() - 0.5) * 0.12, rx: (r() - 0.5) * 0.1 });
+      if (i < n) for (const h of [0.45, 0.8]) { const y2 = H(x + 1.7, z), dy = y2 - y; b.ajouter(bloc(Math.hypot(1.85, dy), 0.12, 0.06, 0.03, T.bois), bois, x + 0.85, y + dy / 2 + h, z + 0.1, { rz: Math.atan2(dy, 1.7) + (r() - 0.5) * 0.04 }); }
+    }
+    const xp = -26, yp = H(xp, -1.9);
+    b.ajouter(bloc(0.16, 1.9, 0.16, 0.04, T.bois), bois, xp, yp + 0.8, -1.95);
+    b.ajouter(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.8, -0.24], [0.55, -0.24], [0.9, 0], [0.55, 0.24], [-0.8, 0.24]].map((q) => new THREE.Vector2(...q))), { depth: 0.08, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), bois, xp + 0.1, yp + 1.5, -1.85, { rz: 0.05 });
+    s.add(b.finir());
 
     // Une flèche pour montrer où aller
     this.fleche = new THREE.Group();
-    const f1 = mesh(G.cone, toon(0xffe14d, { emissive: 0x554400 }), 0, 0, 0, this.fleche);
-    f1.scale.set(0.5, 0.8, 0.5); f1.rotation.z = Math.PI;
+    const or = perso(0xffd93d, { emissive: 0xffa800, emissiveIntensity: 0.7, roughness: 0.3 });
+    const f1 = mesh(G.cone, or, 0, 0, 0, this.fleche); f1.scale.set(0.5, 0.7, 0.5); f1.rotation.z = Math.PI;
+    const f2 = mesh(G.capsule, or, 0, 0.6, 0, this.fleche); f2.scale.set(0.18, 0.26, 0.18);
+    f1.castShadow = f2.castShadow = true;
     this.fleche.position.set(31.5, this.hauteur(31.5) + 3.2, 0);
     s.add(this.fleche);
 
@@ -95,22 +114,32 @@ export class Colline extends Niveau {
       limites: { minX: -36, maxX: 33.2, minZ: -1.2, maxZ: 1.2 },
       profondeur: true,
       sol: (x) => this.hauteur(x),
+      poussieres: [0xe3c79a, 0xd2b07c],
     });
     this.placerCamera(new THREE.Vector3(-32, 4.5, 13), new THREE.Vector3(-30, 2, 0));
   }
 
-  // Une bande plate qui suit une ligne (le chemin)
-  ruban(pts, largeur) {
-    const pos = [], idx = [];
-    pts.forEach((p, i) => {
-      pos.push(p.x, p.y, -largeur / 2, p.x, p.y, largeur / 2);
-      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    });
+  // Le chemin : une bande de terre bombée, plus sombre sur les bords
+  chemin(bord) {
+    const pos = [], uv = [], idx = [], n = 7;
+    let c = 0;
+    for (let x = -60; x <= 33.5; x += 0.5, c++) {
+      for (let i = 0; i < n; i++) {
+        const k = (i / (n - 1)) * 2 - 1, z = k * (bord(k > 0 ? x : x + 40) + 0.12);
+        pos.push(x, this.hauteur(x) + 0.05 * (1 - k * k * k * k) + 0.008, z); uv.push(x / T.terre, -z / T.terre);
+        if (c && i) { const a = c * n + i; idx.push(a - n - 1, a - n, a - 1, a - n, a, a - 1); }
+      }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
-    return g;
+    if (g.attributes.normal.getY(0) < 0) { g.setIndex(idx.reverse()); g.computeVertexNormals(); }
+    peindre(g, (v, col) => { const k = Math.min(1, Math.abs(v.z) / bord(v.x)); col.setHex(0xe8bf85).multiplyScalar(1.12 - 0.42 * k ** 4); });
+    const m = new THREE.Mesh(g, mat(0xffffff, { tex: 'terre', relief: 1.2, roughness: 1, vertexColors: true }));
+    m.receiveShadow = true;
+    return m;
   }
 
   demarrer() { this.objectif('Va jusqu’à la maison →'); }
@@ -119,6 +148,7 @@ export class Colline extends Niveau {
 
   update(dt) {
     const h = this.hero;
+    this.ombresSur(h.pos.x + 2, 0, -4);
     this.fleche.position.y = this.hauteur(31.5) + 3.2 + Math.sin(this.temps * 4) * 0.3;
     this.fleche.rotation.y += dt * 2;
     this.suivreCamera(h.pos, new THREE.Vector3(1.5, 3.8, 11), dt, 4, new THREE.Vector3(2, 1.2, 0));

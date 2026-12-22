@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { Niveau } from './niveau.js';
-import { toon, basic, mesh, texCanvas } from '../engine/materials.js';
-import { immeuble, instances } from '../models/decor.js';
+import { mat, basic, texCanvas } from '../engine/materials.js';
+import { Assemblage, bloc, sculpter, tour, tube } from '../engine/formes.js';
+import { alea } from '../engine/textures.js';
+import { buissons, fleurs, immeuble, T } from '../models/decor.js';
 import { GEOS as G, creerZombie, creerBoss, creerSoleil } from '../models/personnages.js';
 
 // Niveau 5 — la ville. Dans Scratch : des zombies arrivent de la droite.
@@ -15,47 +17,84 @@ export class Ville extends Niveau {
   static clics = true;
 
   creer() {
-    const s = this.scene;
-    this.fondCiel('#6fc3ff', '#e8f6ff');
-    s.fog = new THREE.Fog(0xdff2ff, 50, 140);
-    this.lumieres({ ciel: 0xeaf6ff, sol: 0x7a5040, dir: [6, 10, 8] });
+    const s = this.scene, r = alea(505);
+    this.ciel({ haut: '#3a93e6', milieu: '#93cdf6', bas: '#eaf6ff', sol: '#8a6a5a', soleil: [6, 10, 8], nuages: 0.5 });
+    s.fog = new THREE.Fog(0xd9ecfb, 45, 170);
+    this.lumieres({ ambiance: 0.6, ciel: 0xeaf6ff, sol: 0x9a7060, douce: 0.45, soleil: 0xfff0d8, force: 3.1, dir: [-6, 10, 8], zone: 46, centre: [0, 0, -3] });
 
-    // Route rouge-brun avec passage piéton, trottoir
-    const route = mesh(G.boite, toon(0x9c5a4c), 0, -0.25, 0, s); route.scale.set(120, 0.5, 9);
-    const trottoir = mesh(G.boite, toon(0xd9c9a8), 0, -0.1, -6.5, s); trottoir.scale.set(120, 0.5, 4);
-    const trottoir2 = mesh(G.boite, toon(0xd9c9a8), 0, -0.1, 12, s); trottoir2.scale.set(120, 0.5, 15);
-    const bandes = [];
-    for (let i = 0; i < 6; i++) bandes.push({ x: 3, y: 0.02, z: -3.4 + i * 1.35, sx: 3.2, sy: 0.02, sz: 0.7 });
-    for (let i = 0; i < 20; i++) bandes.push({ x: -50 + i * 5, y: 0.02, z: 4.1, sx: 2, sy: 0.02, sz: 0.15 });
-    s.add(instances(G.boite, basic(0xf4efe6), bandes));
+    const a = new Assemblage(), loin = new Assemblage();
+    // Route rouge-brun usée, caniveaux, trottoirs dallés avec bordure
+    const dalle = mat(0xe6d6b6, { tex: 'dalles', relief: 1, roughness: 0.85 }), bordure = mat(0xc9bfae, { tex: 'beton', relief: 0.7 }), fer = mat(0x2f3440, { roughness: 0.45, metalness: 0.6 });
+    a.ajouter(bloc(120, 0.5, 9, 0, T.asphalte), mat(0xb0685a, { tex: 'asphalte', relief: 1.2, roughness: 0.9 }), 0, -0.25, 0);
+    a.ajouter(bloc(120, 0.5, 3.8, 0, 3), dalle, 0, -0.08, -6.6); a.ajouter(bloc(120, 0.5, 15, 0, 3), dalle, 0, -0.08, 12.2);
+    for (let i = -30; i < 30; i++) { a.ajouter(bloc(1.96, 0.5, 0.32, 0.05, T.beton), bordure, i * 2 + 1, -0.06, -4.62); a.ajouter(bloc(1.96, 0.5, 0.32, 0.05, T.beton), bordure, i * 2 + 1, -0.06, 4.62); }
+    // peinture au sol, un peu écaillée
+    const texPeinture = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#f7f2e8'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { g.globalAlpha = 0.25 + r() * 0.6; g.beginPath(); g.ellipse(r() * w, r() * h, 1 + r() * 7, 1 + r() * 3, r() * 3, 0, 7); g.fill(); } });
+    const peinture = new THREE.MeshStandardMaterial({ map: texPeinture, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const bande = (l, p, x, z) => a.ajouter(new THREE.PlaneGeometry(l, p).rotateX(-Math.PI / 2), peinture, x, 0.012, z);
+    for (let i = 0; i < 6; i++) bande(3.2, 0.7, 3, -3.4 + i * 1.35);
+    for (let i = 0; i < 20; i++) bande(2, 0.15, -50 + i * 5, 4.1);
+    // plaque d'égout et grilles
+    a.ajouter(new THREE.CylinderGeometry(0.55, 0.55, 0.03, 36), fer, -4.5, 0.01, 1.8); a.ajouter(new THREE.TorusGeometry(0.46, 0.025, 6, 36).rotateX(Math.PI / 2), fer, -4.5, 0.025, 1.8); for (let i = -2; i <= 2; i++) a.ajouter(bloc(0.7, 0.03, 0.06, 0.01), fer, -4.5, 0.025, 1.8 + i * 0.14);
+    for (const x of [-14, 8, 22]) for (let i = 0; i < 6; i++) a.ajouter(bloc(0.07, 0.02, 0.4, 0), fer, x + i * 0.14, 0.01, -4.15);
 
     // Boutiques avec stores rayés bleu et blanc (comme le décor « Urban »)
-    const texStore = texCanvas(128, 32, (g, w, h) => {
-      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#2b5fb3'; g.fillRect(i * 16, 0, 16, h); }
+    const murs = [[0xd0674a, 'brique'], [0xf0bf62, 'enduit'], [0xc24a42, 'brique'], [0xf2dfb8, 'enduit'], [0x9a72b8, 'enduit'], [0xd98a48, 'brique']].map(([c, tex]) => { const m = mat(c, { tex, relief: 1.2, roughness: 0.92 }); m.userData.tuile = T[tex]; return m; });
+    const encadres = [mat(0xf6ead6, { tex: 'enduit', relief: 0.5 }), mat(0x6b4630, { tex: 'bois', relief: 0.8 }), mat(0xf2e6d0, { tex: 'enduit', relief: 0.5 })];
+    const volets = [mat(0x2f6f8f, { tex: 'bois' }), mat(0x3f7a4a, { tex: 'bois' }), mat(0x7a3a2a, { tex: 'bois' })];
+    const vitres = [mat(0x5f8fb8, { roughness: 0.07, metalness: 0.55 }), mat(0x43688c, { roughness: 0.07, metalness: 0.55 }), mat(0xffdf9a, { roughness: 0.3, emissive: 0xffb84a, emissiveIntensity: 0.55 }), mat(0x5f8fb8, { roughness: 0.07, metalness: 0.55 })];
+    const store = [mat(0x2b62bd, { tex: 'tissu', side: THREE.DoubleSide }), mat(0xffffff, { tex: 'tissu', side: THREE.DoubleSide })];
+    const noms = ['BOULANGERIE', 'JOUETS', 'LIVRES', 'FLEURS', 'BONBONS', 'MUSIQUE', 'CINÉMA', 'GLACES', 'CAFÉ'];
+    const texEnseignes = texCanvas(1024, 1152, (g) => { noms.forEach((t, i) => { const y = i * 128; g.fillStyle = ['#7a2f22', '#1f4f7a', '#24583a', '#7a2454', '#c2541a', '#3a2f6a', '#8a1f2a', '#1f6a72', '#4a3020'][i]; g.fillRect(0, y, 1024, 128); g.strokeStyle = '#f4cf7a'; g.lineWidth = 6; g.strokeRect(12, y + 12, 1000, 104); g.fillStyle = '#ffe9b8'; g.font = '900 78px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 512, y + 68); }); });
+    const enseigne = new THREE.MeshStandardMaterial({ map: texEnseignes, roughness: 0.5 });
+    // l'intérieur des vitrines : des étagères et des choses colorées
+    const texVitrine = texCanvas(1024, 512, (g, w, h) => {
+      const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#ffe7b0'); d.addColorStop(1, '#a8703c'); g.fillStyle = d; g.fillRect(0, 0, w, h);
+      const q = alea(9); for (const y of [170, 320, 470]) { for (let x = 24; x < w - 40;) { const l = 22 + q() * 52, k = 30 + q() * 84; g.fillStyle = `hsl(${q() * 360},62%,${48 + q() * 22}%)`; if (q() < 0.5) { g.beginPath(); g.roundRect(x, y - k, l, k, 8); g.fill(); } else { g.beginPath(); g.arc(x + l / 2, y - l / 2, l / 2, 0, 7); g.fill(); } x += l + 6 + q() * 20; } g.fillStyle = '#6b3d1c'; g.fillRect(0, y, w, 14); }
+      g.fillStyle = 'rgba(255,255,255,.16)'; for (const x of [120, 200, 700]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 60, 0); g.lineTo(x - 140, h); g.lineTo(x - 200, h); g.fill(); }
     });
-    const couleursMurs = ['#c0563a', '#d9a441', '#b33a3a', '#e0c9a0', '#8a5a9c', '#c97a3a'];
+    const vitrine = new THREE.MeshStandardMaterial({ map: texVitrine, roughness: 0.08, emissiveMap: texVitrine, emissive: 0xffffff, emissiveIntensity: 0.35 });
     for (let i = 0; i < 9; i++) {
-      const x = -36 + i * 9;
-      const h = 8 + (i * 37 % 5) * 2;
-      const b = immeuble(8.6, h, 5, couleursMurs[i % couleursMurs.length], '#3d5f8a');
-      b.position.set(x, h / 2, -11); s.add(b);
-      // vitrine + store
-      const vitrine = mesh(G.boite, toon(0x9ad1ff, { emissive: 0x1a3040 }), x, 1.6, -8.45, s); vitrine.scale.set(6, 2.6, 0.1);
-      const cadre = mesh(G.boite, toon(0x5a2f1a), x, 1.6, -8.48, s); cadre.scale.set(6.6, 3.2, 0.1);
-      const store = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.15, 2.2), new THREE.MeshLambertMaterial({ map: texStore }));
-      store.position.set(x, 3.6, -7.5); store.rotation.x = 0.35; s.add(store);
+      const x = -36 + i * 9, h = 9 + (i * 37 % 5) * 1.9, zf = -8.5, enc = encadres[i % 3];
+      immeuble(a, { x, z: -11, l: 8.7, h, p: 5, mur: murs[i % 6], encadre: enc, vitre: vitres, etages: Math.round((h - 4.6) / 2.9), travees: 3, base: 4.6, volets: i % 3 === 1 ? volets[i % 2] : i % 3 === 0 ? volets[2] : null, balcon: i % 3 === 2 ? fer : false });
+      // devanture en bois : vitrine à gauche, porte à droite
+      const dev = volets[(i * 2) % 3];
+      a.ajouter(bloc(8.3, 0.75, 0.35, 0.05, T.bois), dev, x, 0.5, zf); a.ajouter(bloc(8.3, 0.95, 0.35, 0.05, T.bois), dev, x, 4.15, zf);
+      for (const px of [-4.0, 1.55, 4.0]) { a.ajouter(bloc(0.36, 3.7, 0.42, 0.05, T.bois), dev, x + px, 2.1, zf); a.ajouter(bloc(0.48, 0.2, 0.52, 0.04), enc, x + px, 3.62, zf); }
+      a.ajouter(new THREE.PlaneGeometry(5.3, 2.8), vitrine, x - 1.25, 2.28, zf + 0.06); for (const px of [-1.35, 0.4]) a.ajouter(bloc(0.07, 2.9, 0.1, 0.02), dev, x - 1.25 + px, 2.28, zf + 0.1);
+      a.ajouter(bloc(1.95, 3.3, 0.1, 0.03, T.bois), dev, x + 2.8, 1.85, zf + 0.04); a.ajouter(bloc(1.3, 1.7, 0.12, 0.02), vitres[0], x + 2.8, 2.5, zf + 0.06); a.ajouter(G.sphere, mat(0xe0b04a, { roughness: 0.25, metalness: 0.85 }), x + 2.12, 1.5, zf + 0.16, { s: 0.08 });
+      a.ajouter(bloc(2.2, 0.12, 0.7, 0.03), bordure, x + 2.8, 0.2, zf + 0.35);
+      const pl = new THREE.PlaneGeometry(6.4, 0.8), uv = pl.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i + 1 - uv.getY(k)) / 9);
+      a.ajouter(pl, enseigne, x, 4.15, zf + 0.19);
+      // store en toile, bombé, avec ses festons
+      for (let k = 0; k < 14; k++) {
+        const g = new THREE.PlaneGeometry(0.54, 1, 4, 10), sx = x - 3.5 + k * 0.54;
+        sculpter(g, (v) => { const t = 0.5 - v.y; if (t < 0.8) { const q = t / 0.8; v.z = q * 1.75; v.y = -q * 0.85 - Math.sin(q * 3.14) * 0.08; } else { const q = (t - 0.8) / 0.2; v.z = 1.75; v.y = -0.85 - q * (0.18 + 0.16 * Math.sqrt(Math.max(0, 1 - (v.x / 0.27) ** 2))); } });
+        a.ajouter(g, store[k % 2], sx, 3.72, zf + 0.2);
+      }
+      // goulotte et toit
+      a.ajouter(new THREE.CylinderGeometry(0.07, 0.07, h - 0.6, 10), fer, x - 4.32, h / 2, zf + 0.06);
+      if (i % 2) { a.ajouter(bloc(1.1, 1.8, 1.1, 0.05, T.brique), murs[2], x + 2, h + 0.8, -11.5); a.ajouter(new THREE.CylinderGeometry(0.2, 0.24, 0.6, 14), encadres[1], x + 1.8, h + 1.95, -11.5); } else { a.ajouter(new THREE.CylinderGeometry(0.95, 0.95, 1.7, 24), encadres[1], x - 1.5, h + 1.9, -12); a.ajouter(G.cone, fer, x - 1.5, h + 3.1, -12, { s: [1.1, 0.8, 1.1] }); for (const [q, t] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) a.ajouter(bloc(0.1, 1.2, 0.1, 0), fer, x - 1.5 + q, h + 0.6, -12 + t); }
     }
     // Immeubles au fond
+    const mLoin = [0xf0dfc4, 0xe3c7a8, 0xd9d3cf].map((c) => { const m = mat(c, { tex: 'enduit', roughness: 0.95 }); m.userData.tuile = T.enduit; return m; });
+    for (let i = 0; i < 9; i++) { const h = 19 + r() * 14; immeuble(loin, { x: -46 + i * 11.5, z: -24, l: 9.6, h, p: 8, mur: mLoin[i % 3], encadre: encadres[0], vitre: vitres, etages: Math.round(h / 3), travees: 4, simple: true, base: 1 }); }
+    s.add(loin.finir({ ombres: false }));
+
+    // Lampadaires, bancs, bornes, poubelles et jardinières
+    const lampe = basic(0xfff0c0, { lueur: 1.5 });
     for (let i = 0; i < 8; i++) {
-      const h = 18 + Math.random() * 14;
-      const b = immeuble(9, h, 8, '#e8d8c0', '#6a8fb8');
-      b.position.set(-40 + i * 12, h / 2, -22); s.add(b);
+      const x = -31.5 + i * 9;
+      a.ajouter(tour([[0.24, 0], [0.22, 0.2], [0.11, 0.35], [0.075, 0.6], [0.06, 3.6], [0.1, 3.7], [0.0001, 3.75]], 16), fer, x, 0.15, -5.35);
+      a.ajouter(tube([[x, 3.85, -5.35], [x, 4.35, -5.25], [x, 4.45, -4.85], [x, 4.25, -4.6]], 0.045, 14, 8), fer); a.ajouter(tour([[0.0001, 0.28], [0.12, 0.25], [0.3, 0.02], [0.3, 0]], 20), fer, x, 4.05, -4.6); a.ajouter(G.sphere, lampe, x, 4.02, -4.6, { s: 0.17 });
     }
-    // Lampadaires
-    const poteaux = [], lampes = [];
-    for (let i = 0; i < 8; i++) { const x = -32 + i * 9; poteaux.push({ x, y: 2, z: -5.6, sx: 0.12, sy: 4, sz: 0.12 }); lampes.push({ x, y: 4.1, z: -5.6, s: 0.3 }); }
-    s.add(instances(G.boite, toon(0x333344), poteaux));
-    s.add(instances(G.sphere, basic(0xfff0b0), lampes));
+    const boisB = mat(0xa8683a, { tex: 'bois', relief: 1.4 });
+    for (const x of [-18, -0.4, 17.6]) { for (let k = 0; k < 3; k++) a.ajouter(bloc(2, 0.06, 0.15, 0.025, T.bois), boisB, x, 0.66, -5.95 + k * 0.18); for (let k = 0; k < 2; k++) a.ajouter(bloc(2, 0.16, 0.05, 0.02, T.bois), boisB, x, 0.95 + k * 0.22, -6.08 - k * 0.05); for (const q of [-0.8, 0.8]) { a.ajouter(bloc(0.07, 0.5, 0.5, 0.02), fer, x + q, 0.4, -5.8); a.ajouter(bloc(0.07, 0.65, 0.06, 0.02), fer, x + q, 0.95, -6.12); } }
+    for (const x of [-23, 6.4, 24]) { a.ajouter(tour([[0.2, 0], [0.22, 0.06], [0.15, 0.1], [0.15, 0.6], [0.19, 0.64], [0.15, 0.7], [0.1, 0.84], [0.0001, 0.88]], 20), mat(0xe03a2a, { roughness: 0.35 }), x, 0.17, -5.2); for (const q of [-1, 1]) a.ajouter(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12).rotateZ(Math.PI / 2), mat(0xe03a2a, { roughness: 0.35 }), x + q * 0.19, 0.65, -5.2); }
+    const bac = [], fl = [];
+    for (const x of [-27, -9.2, 11, 27.5]) { a.ajouter(bloc(1.9, 0.6, 0.75, 0.06, T.bois), boisB, x, 0.45, -5.9); for (let k = 0; k < 3; k++) bac.push({ x: x - 0.6 + k * 0.6, y: 0.78, z: -5.9, s: 0.3 }); for (let k = 0; k < 9; k++) fl.push({ x: x - 0.8 + k * 0.2, y: 0.72, z: -5.62 + r() * 0.1, s: 0.85, ry: r() * 6 }); }
+    s.add(buissons(bac), fleurs(fl, [0xff4a6e, 0xffffff, 0xffc93d]));
+    s.add(a.finir());
 
     // Gobo à gauche
     s.add(this.hero.objet);

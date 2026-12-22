@@ -9,8 +9,4 @@ export const CONFIG = {
   vitesseGobo: 7,        // unités par seconde
   forceSaut: 11.5,
   gravite: 30,
-
-  // Qualité graphique : on baisse automatiquement si le PC rame.
-  pixelRatioMax: 1.75,
-  fpsCible: 60,
 };

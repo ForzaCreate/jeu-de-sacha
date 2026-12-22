@@ -4,6 +4,8 @@ import { Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { Hud } from './engine/hud.js';
 import { Particules } from './engine/fx.js';
+import { Rendu } from './engine/rendu.js';
+import { vent } from './engine/materials.js';
 import { transition } from './engine/transition.js';
 import { Hero } from './hero.js';
 import { NIVEAUX } from './levels/index.js';
@@ -16,12 +18,9 @@ const montrer = (id, oui) => $(id).classList.toggle('cache', !oui);
 // Le chef d'orchestre : écran titre → niveaux → victoire ou Game over.
 export class Game {
   constructor(conteneur) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.pixelRatio = Math.min(devicePixelRatio, CONFIG.pixelRatioMax);
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.renderer.setSize(innerWidth, innerHeight);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    conteneur.appendChild(this.renderer.domElement);
+    this.rendu = new Rendu(conteneur);
+    this.renderer = this.rendu.renderer;
+    this.reglerQualite(localStorage.getItem('sacha-graphismes') || 'auto');
 
     this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
     this.input = new Input(this.renderer.domElement);
@@ -67,6 +66,14 @@ export class Game {
     const majFacile = () => { $('btn-facile').textContent = 'Mode facile (3 vies) : ' + (this.facile ? 'oui' : 'non'); };
     majFacile();
     $('btn-facile').onclick = () => { this.facile = !this.facile; localStorage.setItem('sacha-facile', this.facile ? '1' : '0'); majFacile(); };
+    const choix = ['auto', 'beaux', 'rapides'];
+    const majGraphismes = () => { $('btn-graphismes').textContent = 'Graphismes : ' + this.graphismes; };
+    majGraphismes();
+    $('btn-graphismes').onclick = () => {
+      const c = choix[(choix.indexOf(this.graphismes) + 1) % 3];
+      if (c === 'auto') localStorage.removeItem('sacha-qualite');
+      this.reglerQualite(c); majGraphismes();
+    };
     $('ecran-intro').onclick = () => this.commencerDefi();
     $('btn-reprendre').onclick = () => this.pause(false);
     $('btn-quitter').onclick = () => { montrer('ecran-pause', false); this.afficherTitre(); };
@@ -85,6 +92,7 @@ export class Game {
     const n = new Classe(this);
     this.fx = new Particules(n.scene);
     n.creer();
+    this.rendu.preparer(n.scene, this.camera);
     this.niveau = n;
     if (Classe.musique) this.audio.jouerMusique(Classe.musique);
     return n;
@@ -248,7 +256,7 @@ export class Game {
   redimensionner() {
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(innerWidth, innerHeight);
+    this.rendu.redimensionner();
   }
 
   // ------------------------------------------------------------ boucle (60 fois par seconde)
@@ -279,7 +287,7 @@ export class Game {
         }
       }
       if (this.niveau === n) n.update(dt);
-      if (this.fx) this.fx.update(dt);
+      if (this.fx) this.fx.update(dt, this.camera);
     }
     this.hud.update(dt, this.camera, inp);
     this.audio.update();
@@ -291,24 +299,35 @@ export class Game {
       dx = (Math.random() - 0.5) * f; dy = (Math.random() - 0.5) * f;
       this.camera.position.x += dx; this.camera.position.y += dy;
     }
-    if (this.niveau) this.renderer.render(this.niveau.scene, this.camera);
+    vent.gobo.value.copy(this.hero.pos);
+    if (this.niveau) this.rendu.dessiner(this.niveau.scene, this.camera, this.etat === 'pause' ? 0 : dt);
     this.camera.position.x -= dx; this.camera.position.y -= dy;
     inp.finImage();
     this.mesurer(dt);
   }
 
-  // Compte les images par seconde, et baisse la qualité si le PC a du mal.
+  // Choix du bouton « Graphismes » : auto (le jeu s'adapte au PC), beaux ou rapides.
+  reglerQualite(choix) {
+    this.graphismes = choix;
+    localStorage.setItem('sacha-graphismes', choix);
+    // en auto, on repart de la qualité qui marchait bien la dernière fois sur ce PC
+    const n = choix === 'beaux' ? 3 : choix === 'rapides' ? 1 : +(localStorage.getItem('sacha-qualite') ?? this.rendu.estimer());
+    this.rendu.changer(n, this.niveau && this.niveau.scene);
+  }
+
+  // Compte les images par seconde, et baisse la qualité si le PC a du mal (en mode auto).
   mesurer(dt) {
     const s = this.stats;
     s.images++; s.temps += dt;
     if (s.temps >= 1) {
       s.fps = Math.round(s.images / s.temps);
-      $('fps').textContent = `${s.fps} i/s · qualité ${this.pixelRatio.toFixed(2)}`;
-      if (s.fps < 50 && this.etat === 'jeu') s.bas++; else s.bas = 0;
-      if (s.bas >= 2 && this.pixelRatio > 0.75) {
-        this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.25);
-        this.renderer.setPixelRatio(this.pixelRatio);
-        s.bas = 0;
+      $('fps').textContent = `${s.fps} i/s · qualité ${this.rendu.q.nom} · ${this.renderer.info.render.calls} dessins`;
+      // on mesure aussi pendant la carte de présentation : le réglage est prêt avant que le défi commence
+      if (s.fps < 50 && ['jeu', 'intro', 'decompte', 'titre'].includes(this.etat)) s.bas++; else s.bas = 0;
+      if (s.bas >= 2 && this.graphismes === 'auto' && this.rendu.niveau > 0) {
+        this.rendu.changer(this.rendu.niveau - (s.fps < 28 ? 2 : 1), this.niveau.scene);
+        localStorage.setItem('sacha-qualite', this.rendu.niveau);
+        s.bas = -1; // on laisse le temps au nouveau réglage de s'installer
       }
       s.images = 0; s.temps = 0;
     }
