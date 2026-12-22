@@ -9,8 +9,10 @@ import { Beton } from './6-beton.js';
 import { Prairie } from './7-prairie.js';
 import { Souterrain } from './8-souterrain.js';
 import { Tourelle } from './9-tourelle.js';
+import { Ogre } from './10-ogre.js';
+import { Duel } from './11-duel.js';
 
-export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle];
+export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle, Ogre, Duel];
 
 // Après ce nombre de niveaux : l'écran cœur, où Giga est en cage. La suite commence quand elle s'enfuit.
 export const PREMIERE_PARTIE = 6;
