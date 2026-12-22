@@ -12,7 +12,7 @@ const TOUS_LES = 3;               // il tape avec sa batte toutes les 3 secondes
 const SAUTE_TOUS_LES = 10;        // …et il saute toutes les 10 secondes
 const PREVIENT = 0.8;             // il lève sa batte un peu avant de taper
 const ZONE = 4.6;                 // jusqu'où la batte peut toucher Gobo
-const ROND = 4.6;                 // le rond rouge quand il retombe : dedans, c'est perdu
+const ROND = 8.6;                 // le rond rouge quand il retombe : dedans, c'est perdu
 const AVANCE_TOUS_LES = 20, PAS = 2.2, RESTE = 3; // toutes les 20 s il avance de 2 pas, reste un peu, puis recule de 2 pas
 const SORTIE = 10;
 
@@ -35,7 +35,7 @@ export class Ogre extends Salle {
     // par terre, la zone où la batte va taper
     this.zone = mesh(new THREE.PlaneGeometry(ZONE - 1.2, 2.6).rotateX(-Math.PI / 2), basic(0xff9a20, { transparent: true, opacity: 0.35, depthWrite: false }), OGRE - (ZONE + 1.2) / 2, 0.04, 0, s);
     this.zone.visible = false;
-    this.rond = mesh(new THREE.CircleGeometry(ROND, 48).rotateX(-Math.PI / 2), basic(0xff2020, { transparent: true, opacity: 0.45, depthWrite: false }), OGRE, 0.05, 0, s);
+    this.rond = mesh(new THREE.CircleGeometry(ROND, 72).rotateX(-Math.PI / 2), basic(0xff2020, { transparent: true, opacity: 0.45, depthWrite: false }), OGRE, 0.05, 0, s);
     this.rond.visible = false;
 
     this.giga = creerGiga(); this.giga.objet.position.set(9.5, 0, 0); this.giga.objet.rotation.y = -0.6; this.giga.objet.scale.setScalar(1.25); s.add(this.giga.objet);
