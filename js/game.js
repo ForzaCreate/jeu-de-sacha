@@ -299,7 +299,7 @@ export class Game {
 
   // ------------------------------------------------------------ boucle (60 fois par seconde)
   image(t) {
-    const dt = Math.min(0.05, (t - this.dernier) / 1000);
+    const ecart = (t - this.dernier) / 1000, dt = Math.min(0.05, ecart);
     this.dernier = t;
     const inp = this.input;
 
@@ -342,7 +342,7 @@ export class Game {
     if (this.niveau) this.rendu.dessiner(this.niveau.scene, this.camera, this.etat === 'pause' ? 0 : dt);
     this.camera.position.x -= dx; this.camera.position.y -= dy;
     inp.finImage();
-    this.mesurer(dt);
+    this.mesurer(dt, ecart);
   }
 
   // Choix du bouton « Graphismes » : auto (le jeu s'adapte au PC), beaux ou rapides.
@@ -355,8 +355,11 @@ export class Game {
   }
 
   // Compte les images par seconde, et baisse la qualité si le PC a du mal (en mode auto).
-  mesurer(dt) {
+  mesurer(dt, ecart) {
     const s = this.stats;
+    // Une autre fenêtre recouvre le jeu : le navigateur ne dessine plus qu'une image par seconde.
+    // Ce n'est pas le PC qui est lent, donc on ne compte pas.
+    if (ecart > 0.5) { s.images = s.temps = s.bas = 0; return; }
     s.images++; s.temps += dt;
     if (s.temps >= 1) {
       s.fps = Math.round(s.images / s.temps);
