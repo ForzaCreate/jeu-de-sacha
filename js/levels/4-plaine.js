@@ -11,7 +11,7 @@ import { GEOS as G, creerGiga } from '../models/personnages.js';
 export class Plaine extends Niveau {
   static titre = 'La plaine';
   static icone = '🌾';
-  static consigne = 'Giga file partout ! <b>Clique sur elle 10 fois</b> avec la souris.';
+  static consigne = '<b>Clique 10 fois sur Giga</b> pendant qu’elle file partout.<br>Tant qu’elle ne bouge pas, ça ne compte pas !';
   static musique = 'plaine';
   static clics = true;
 
@@ -83,15 +83,21 @@ export class Plaine extends Niveau {
 
   demarrer() {
     this.objectif('Giga touchée : 0 / 10');
-    this.hud.bulle(this.giga.objet, 'Touche-moi !', 2.2, 2.4);
-    this.audio.voix('touche-moi');
-    this.apres(2, () => { this.bouge = true; this.nouvelleCible(); });
+    // Giga dit « Touche-moi ! » au moment où elle part : avant, on ne peut pas la toucher.
+    this.apres(1, () => {
+      this.bouge = true;
+      this.nouvelleCible();
+      this.hud.bulle(this.giga.objet, 'Touche-moi !', 2.2, 2.4);
+      this.audio.voix('touche-moi');
+    });
   }
 
   nouvelleCible() {
     // « glisser en 0.8 s à une position au hasard »
     this.depart.copy(this.giga.objet.position);
-    this.arrivee.set(-10 + Math.random() * 20, 0, -9 + Math.random() * 11);
+    // (jamais tout près : sinon elle resterait presque immobile)
+    do this.arrivee.set(-10 + Math.random() * 20, 0, -9 + Math.random() * 11);
+    while (this.arrivee.distanceTo(this.depart) < 4);
     this.tGlisse = 0;
     this.dureeGlisse = 0.8;
     this.hauteurSaut = 0.5 + Math.random() * 2.5;
@@ -101,6 +107,10 @@ export class Plaine extends Niveau {
     if (!this.enJeu || this.touches >= 10) return;
     const c = this.cibleTouchee(rayon, [this.giga]);
     if (!c) return;
+    if (!this.bouge) { // immobile : ce serait de la triche
+      this.hud.flottant(this.giga.objet.position.clone().setY(3.6), 'Attends !');
+      return;
+    }
     this.touches++;
     this.giga.touchee();
     this.audio.voix('aie', 1.3);

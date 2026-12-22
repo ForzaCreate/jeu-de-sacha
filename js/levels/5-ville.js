@@ -6,6 +6,15 @@ import { alea } from '../engine/textures.js';
 import { buissons, fanions, fleurs, immeuble, instances, volants, T } from '../models/decor.js';
 import { GEOS as G, creerZombie, creerBoss, creerSoleil } from '../models/personnages.js';
 
+// Difficulté du défi : c'est ici qu'on la règle.
+const REGLAGES = {
+  vitesseZombie: 5.5,      // vitesse des premiers zombies (unités par seconde)
+  accelerationZombie: 0.15, // un peu plus vite à chaque zombie touché…
+  bonusVitesseMax: 3.5,    // …mais jamais plus que ça
+  attenteBoss: 1,          // secondes avant que le boss se mette à marcher
+  vitesseBoss: 2.2,
+};
+
 // Niveau 5 — la ville. Dans Scratch : des zombies arrivent de la droite.
 // On clique dessus : ils se transforment en soleil ! Après 15 s arrive le boss zombie
 // (15 points de vie : 15 clics). Si un zombie ou le boss touche Gobo : perdu.
@@ -156,7 +165,7 @@ export class Ville extends Niveau {
     z.objet.visible = true;
     z.actif = true;
     z.attente = 1; // dans Scratch : attendre 1 s avant de marcher
-    z.vitesse = 4.5 + Math.min(3, this.tue * 0.12);
+    z.vitesse = REGLAGES.vitesseZombie + Math.min(REGLAGES.bonusVitesseMax, this.tue * REGLAGES.accelerationZombie);
   }
 
   arriveeBoss() {
@@ -166,7 +175,7 @@ export class Ville extends Niveau {
     this.hud.boss(this.vieBoss, 15);
     this.hud.message('LE BOSS ZOMBIE !', 1.8);
     this.audio.sfx('boss');
-    this.apres(5, () => { if (this.bossEtat === 'arrive') this.bossEtat = 'marche'; });
+    this.apres(REGLAGES.attenteBoss, () => { if (this.bossEtat === 'arrive') this.bossEtat = 'marche'; });
   }
 
   clic(rayon) {
@@ -226,8 +235,9 @@ export class Ville extends Niveau {
     }
 
     if (this.bossEtat === 'arrive' || this.bossEtat === 'marche') {
-      if (this.bossEtat === 'marche' && this.enJeu) this.boss.objet.position.x -= 1.5 * dt;
+      if (this.bossEtat === 'marche' && this.enJeu) this.boss.objet.position.x -= REGLAGES.vitesseBoss * dt;
       this.boss.anim(this.bossEtat === 'marche' ? dt : dt * 0.3);
+      if (this.boss.objet.position.x < -18) this.boss.objet.position.x = 17; // il revient si Gobo l'a esquivé
       if (this.enJeu && this.hero.touche(this.boss.objet.position, 1.2, 4.5)) { this.perdre('Le boss a attrapé Gobo'); return; }
     }
 
