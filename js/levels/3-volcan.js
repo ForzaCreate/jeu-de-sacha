@@ -16,14 +16,15 @@ export class Volcan extends Niveau {
 
   creer() {
     const s = this.scene, r = alea(303);
-    this.ciel({ haut: '#1c0710', milieu: '#7a1a14', bas: '#f0621c', sol: '#5a1404', soleil: [-7, 3.1, -16], cSoleil: '#ffcf80', disque: 0.085, nuages: 0.62, cNuage: '#c8452a', cOmbre: '#2c0d14' });
-    s.fog = new THREE.Fog(0x6e2010, 34, 170);
-    this.lumieres({ ambiance: 0.42, ciel: 0xffd0b0, sol: 0xb0401a, douce: 0.7, soleil: 0xffe6cc, force: 3, dir: [-5, 8, 7], zone: 40 });
+    this.ciel({ haut: '#1d1550', milieu: '#6a2a78', bas: '#ff8a4a', sol: '#5a1404', soleil: [-7, 3.1, -16], cSoleil: '#ffcf80', disque: 0.085, nuages: 0.62, cNuage: '#ff8a6a', cOmbre: '#3a2260' });
+    s.fog = new THREE.Fog(0x7a3458, 34, 190);
+    s.userData.net = [45, 150]; // le volcan est la vedette : il reste presque net
+    this.lumieres({ ambiance: 0.42, ciel: 0xb0b4ff, sol: 0xb0401a, douce: 0.95, soleil: 0xffe6cc, force: 3, dir: [-5, 8, 7], zone: 40 });
     // la lave éclaire le chemin par en dessous
     for (const [x, z] of [[-7, 4.6], [7, 4.6], [0, -5]]) { const l = new THREE.PointLight(0xff7a2a, 9, 11, 1.8); l.position.set(x, 0.4, z); s.add(l); }
 
     // Le chemin de roche où Gobo se tient : grosses dalles de lave refroidie, bords cassés
-    const basalte = mat(0x8a6e6c, { tex: 'basalte', relief: 1.4, roughness: 0.82 });
+    const basalte = mat(0x7c7a94, { tex: 'basalte', relief: 1.4, roughness: 0.82, vertexColors: true });
     const g = new THREE.PlaneGeometry(64, 7.4, 200, 30); g.rotateX(-Math.PI / 2);
     const uv = g.attributes.uv; let n = 0;
     sculpter(g, (v) => {
@@ -31,6 +32,8 @@ export class Volcan extends Niveau {
       const bord = 2.75 + Math.sin(v.x * 1.7) * 0.12 + Math.sin(v.x * 4.1 + 1) * 0.09, d = Math.abs(v.z) - bord;
       if (d > 0) { v.y = -Math.min(1.3, d * 2.6); v.z = Math.sign(v.z) * (bord + Math.min(0.42, d * 0.5) + Math.sin(v.x * 6 + v.y * 5) * 0.05); }
     });
+    // les bords, tout près de la lave, rougeoient
+    peindre(g, (v, c) => { const k = THREE.MathUtils.smoothstep(-v.y, 0.12, 1.0); c.setRGB(1 + k * 2.6, 1 - k * 0.35, 1 - k * 0.75); });
     const chemin = new THREE.Mesh(g, basalte); chemin.receiveShadow = true; s.add(chemin);
 
     // Lave qui coule (devant et derrière le chemin)
@@ -50,7 +53,7 @@ export class Volcan extends Niveau {
       const creuse = 1 - 0.3 * Math.sin(k * Math.PI) + ravin(a, k) * 0.085 * (1 - k * 0.45);
       v.x = Math.cos(a) * q * creuse; v.z = Math.sin(a) * q * creuse; v.y += k > 0.98 ? Math.sin(a * 5) * 0.9 + Math.sin(a * 11) * 0.4 : 0;
     });
-    peindre(vol, (v, c) => { const k = (v.y + Hv / 2) / Hv; c.setRGB(0.34, 0.2, 0.2).lerp(new THREE.Color(0.75, 0.2, 0.08), Math.pow(k, 4)).multiplyScalar(0.9 + ravin(Math.atan2(v.z, v.x), k) * 0.5); });
+    peindre(vol, (v, c) => { const k = (v.y + Hv / 2) / Hv; c.setRGB(0.2, 0.15, 0.24).lerp(new THREE.Color(1.1, 0.24, 0.06), Math.pow(k, 2.4) + Math.exp(-k * 22) * 0.8).multiplyScalar(0.9 + ravin(Math.atan2(v.z, v.x), k) * 0.5); });
     mesh(vol, mat(0xffffff, { tex: 'falaise', relief: 2, vertexColors: true, roughness: 0.95 }), cx, Hv / 2 - 2, cz, s);
     // rayon du volcan à une hauteur et un angle donnés (pour poser les coulées dessus)
     const rayon = (a, k) => (R + (6.2 - R) * k) * (1 - 0.3 * Math.sin(k * Math.PI) + ravin(a, k) * 0.085 * (1 - k * 0.45));
@@ -69,17 +72,17 @@ export class Volcan extends Niveau {
     this.fumee = panache({ n: 46, hauteur: 46, largeur: 9, taille: 15 }); this.fumee.position.copy(this.cratere); s.add(this.fumee);
 
     // Montagnes sombres à l'horizon
-    for (const [z, h, c] of [[-88, 15, 0x5c2620], [-115, 24, 0x7a3222]]) s.add(terrain({ l: 420, p: 40, cz: z, nx: 160, nz: 10, tex: 'falaise', couleur: c, relief: 1.5, hauteur: (x, zz) => Math.cos((zz - z) / 40 * Math.PI) * h * (0.45 + 0.35 * Math.abs(Math.sin(x * 0.06 + z)) + 0.2 * Math.abs(Math.sin(x * 0.19)) + 0.08 * Math.sin(x * 0.8)) - 3 }));
+    for (const [z, h, c] of [[-88, 15, 0x4a2c50], [-115, 24, 0x6a3a68]]) s.add(terrain({ l: 420, p: 40, cz: z, nx: 160, nz: 10, tex: 'falaise', couleur: c, relief: 1.5, hauteur: (x, zz) => Math.cos((zz - z) / 40 * Math.PI) * h * (0.45 + 0.35 * Math.abs(Math.sin(x * 0.06 + z)) + 0.2 * Math.abs(Math.sin(x * 0.19)) + 0.08 * Math.sin(x * 0.8)) - 3 }));
 
     // Rochers et aiguilles de pierre qui sortent de la lave
     const ro = [], pics = [];
     for (let i = 0; i < 46; i++) { const x = -52 + r() * 104, z = -6.5 - r() * 32; ro.push({ x, y: -0.5, z, s: 0.5 + r() * 2.1, ry: r() * 6 }); }
     for (let i = 0; i < 12; i++) ro.push({ x: -17 + r() * 34, y: -0.65, z: 4.6 + r() * 1.5, s: 0.25 + r() * 0.4, ry: r() * 6 });
-    s.add(rochers(ro, 0x5e4646));
+    s.add(rochers(ro, 0x5c5672));
     for (let i = 0; i < 16; i++) { const x = (r() < 0.5 ? -1 : 1) * (9 + r() * 38), z = -11 - r() * 26, q = 0.8 + r() * 1.5; pics.push({ x, y: -1, z, sx: q, sy: 2.5 + r() * 5.5, sz: q, ry: r() * 6, rz: (r() - 0.5) * 0.25 }); }
     const pic = new THREE.CylinderGeometry(0.12, 1, 1, 14, 12); pic.translate(0, 0.5, 0);
     sculpter(pic, (v) => { const a = Math.atan2(v.z, v.x), k = 1 + 0.16 * Math.sin(a * 3 + v.y * 6) + 0.1 * Math.sin(a * 5 - v.y * 11); v.x *= k; v.z *= k; });
-    s.add(instances(pic, mat(0x4e3838, { tex: 'falaise', relief: 2, roughness: 0.95 }), pics, { ombre: true }));
+    s.add(instances(pic, mat(0x4c4664, { tex: 'falaise', relief: 2, roughness: 0.95 }), pics, { ombre: true }));
 
     // Gobo à gauche (comme dans Scratch : x = -205)
     s.add(this.hero.objet);

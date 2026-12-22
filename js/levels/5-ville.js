@@ -3,7 +3,7 @@ import { Niveau } from './niveau.js';
 import { mat, basic, texCanvas } from '../engine/materials.js';
 import { Assemblage, bloc, sculpter, tour, tube } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { buissons, fleurs, immeuble, T } from '../models/decor.js';
+import { buissons, fanions, fleurs, immeuble, instances, volants, T } from '../models/decor.js';
 import { GEOS as G, creerZombie, creerBoss, creerSoleil } from '../models/personnages.js';
 
 // Difficulté du défi : c'est ici qu'on la règle.
@@ -102,6 +102,26 @@ export class Ville extends Niveau {
     for (const x of [-23, 6.4, 24]) { a.ajouter(tour([[0.2, 0], [0.22, 0.06], [0.15, 0.1], [0.15, 0.6], [0.19, 0.64], [0.15, 0.7], [0.1, 0.84], [0.0001, 0.88]], 20), mat(0xe03a2a, { roughness: 0.35 }), x, 0.17, -5.2); for (const q of [-1, 1]) a.ajouter(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12).rotateZ(Math.PI / 2), mat(0xe03a2a, { roughness: 0.35 }), x + q * 0.19, 0.65, -5.2); }
     const bac = [], fl = [];
     for (const x of [-27, -9.2, 11, 27.5]) { a.ajouter(bloc(1.9, 0.6, 0.75, 0.06, T.bois), boisB, x, 0.45, -5.9); for (let k = 0; k < 3; k++) bac.push({ x: x - 0.6 + k * 0.6, y: 0.78, z: -5.9, s: 0.3 }); for (let k = 0; k < 9; k++) fl.push({ x: x - 0.8 + k * 0.2, y: 0.72, z: -5.62 + r() * 0.1, s: 0.85, ry: r() * 6 }); }
+    // Notre trottoir : terrasse de café, massif de fleurs et feuilles tombées
+    const cafe = mat(0xf5f0e6, { roughness: 0.4 }), rouge = mat(0xd8402f, { roughness: 0.45 });
+    for (const [x, z] of [[-11.5, 7.4], [11.8, 7.2]]) {
+      a.ajouter(tour([[0.0001, 0], [0.42, 0], [0.38, 0.05], [0.05, 0.09], [0.05, 0.74], [0.0001, 0.75]], 24), fer, x, 0.17, z); a.ajouter(tour([[0.0001, 0], [0.7, 0], [0.72, 0.03], [0.7, 0.06], [0.0001, 0.06]], 36), cafe, x, 0.9, z);
+      for (const q of [-0.18, 0.2]) { a.ajouter(tour([[0.0001, 0], [0.05, 0], [0.085, 0.12], [0.07, 0.12], [0.0001, 0.03]], 18), rouge, x + q, 0.96, z + q); a.ajouter(tour([[0.0001, 0], [0.12, 0.012], [0.0001, 0.013]], 18), cafe, x + q, 0.96, z + q); }
+      for (const q of [-1, 1]) { a.ajouter(tour([[0.0001, 0], [0.32, 0], [0.33, 0.04], [0.0001, 0.06]], 24), rouge, x + q * 1.05, 0.62, z); for (let k = 0; k < 4; k++) { const t = k * 1.571 + 0.78; a.ajouter(tube([[Math.cos(t) * 0.2, 0.62, Math.sin(t) * 0.2], [Math.cos(t) * 0.3, 0.17, Math.sin(t) * 0.3]], 0.022, 3, 6), fer, x + q * 1.05, 0, z); } a.ajouter(new THREE.TorusGeometry(0.3, 0.03, 8, 24, Math.PI), fer, x + q * 1.33, 0.66, z, { ry: Math.PI / 2 }); }
+    }
+    for (const x of [-3.5, 4.5]) {
+      a.ajouter(bloc(4.6, 0.32, 1.3, 0.08, T.beton), bordure, x, 0.28, 7.5); a.ajouter(bloc(4.3, 0.08, 1.0, 0.02, T.terre), mat(0x6b4a30, { tex: 'terre' }), x, 0.43, 7.5);
+      for (let k = 0; k < 46; k++) fl.push({ x: x - 2 + r() * 4, y: 0.44, z: 7.1 + r() * 0.8, s: 0.75 + r() * 0.35, ry: r() * 6 });
+      for (const q of [-1.9, 1.9]) bac.push({ x: x + q, y: 0.62, z: 7.5, s: 0.3 });
+    }
+    const feuilles = []; for (let i = 0; i < 70; i++) feuilles.push({ x: -18 + r() * 36, y: r() < 0.3 ? 0.02 : 0.19, z: 5 + r() * 6, ry: r() * 6, rz: (r() - 0.5) * 0.5, s: 0.7 + r() * 0.6, c: [0xe08a2a, 0xc2502a, 0xe8c04a][(r() * 3) | 0] });
+    for (const f of feuilles) if (f.y < 0.1) f.z = -4 + r() * 8;
+    s.add(instances(new THREE.SphereGeometry(0.13, 8, 4).scale(1, 0.12, 0.55), mat(0xffffff, { roughness: 0.8 }), feuilles));
+    // Fanions de fête entre les lampadaires, et pigeons dans le ciel
+    for (let i = 0; i < 7; i++) fanions(a, [-31.5 + i * 9, 4.4, -5.2], [-22.5 + i * 9, 4.4, -5.2], 14, [0xff4a5e, 0xffc93d, 0x3fa8f0, 0x5cc85a, 0xffffff], 0.55);
+    s.add(volants(8, { oiseau: true, zone: [34, 4, 6], centre: [0, 13, -6], taille: 0.55, couleurs: [0xd8dde6, 0x9aa4b4], battement: 9, vitesse: 1 }));
+    // mélangées, pour que chaque bac garde des fleurs même en mode rapide
+    for (let i = fl.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [fl[i], fl[j]] = [fl[j], fl[i]]; }
     s.add(buissons(bac), fleurs(fl, [0xff4a6e, 0xffffff, 0xffc93d]));
     s.add(a.finir());
 

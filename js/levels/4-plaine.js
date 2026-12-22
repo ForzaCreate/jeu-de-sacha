@@ -3,7 +3,7 @@ import { Niveau } from './niveau.js';
 import { mat } from '../engine/materials.js';
 import { Assemblage, bloc, tour } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { arbres, fleurs, herbe, nuages, rochers, terrain, vague, T } from '../models/decor.js';
+import { arbres, fleurs, foretLointaine, herbe, nuages, rochers, terrain, vague, volants, T } from '../models/decor.js';
 import { GEOS as G, creerGiga } from '../models/personnages.js';
 
 // Niveau 4 — la plaine. Dans Scratch : Giga dit « Touche-moi ! » et file partout ;
@@ -35,11 +35,11 @@ export class Plaine extends Niveau {
     s.add(fleurs(fl, [0xff4f3a, 0xffd93d, 0xffffff, 0x7f8bff]));
 
     // Collines au loin, arbres, bottes de foin, moulin, nuages
-    for (const [z, h, c, k] of [[-88, 10, 0x93a84e, 1], [-118, 17, 0xa9b06c, 2], [-150, 27, 0xc3b792, 3]]) s.add(terrain({ l: 460, p: 60, cz: z, nx: 120, nz: 12, couleur: c, relief: 0.5, hauteur: (x, zz) => Math.cos((zz - z) / 60 * Math.PI) * h * (0.7 + 0.32 * Math.sin(x * 0.04 + k * 2.2) + 0.14 * Math.sin(x * 0.1 + k)) - 2 }));
+    for (const [z, h, c, k] of [[-88, 10, 0x8fb24a, 1], [-118, 17, 0xa2b866, 2], [-150, 27, 0xbcc79a, 3]]) s.add(terrain({ l: 460, p: 60, cz: z, nx: 120, nz: 12, couleur: c, relief: 0.5, hauteur: (x, zz) => Math.cos((zz - z) / 60 * Math.PI) * h * (0.7 + 0.32 * Math.sin(x * 0.04 + k * 2.2) + 0.14 * Math.sin(x * 0.1 + k)) - 2 }));
     const pa = []; for (let i = 0; i < 38; i++) { const x = -58 + r() * 116, z = -22 - r() * 34; pa.push({ x, y: H(x, z) - 0.15, z, s: 1.1 + r() * 0.95 }); }
     s.add(arbres(pa, [0x7cb83a, 0xa3c640, 0xd9a93a, 0x5da23a]));
     s.add(rochers([[-15, -9, 0.9], [-16.3, -8.4, 0.5], [14.5, -12, 1.1], [15.8, -10.8, 0.45], [15.5, 2, 0.5]].map(([x, z, k]) => ({ x, y: H(x, z), z, s: k, ry: x })), 0xb8ac98));
-    const foin = mat(0xe3b64e, { tex: 'bois', relief: 3, roughness: 1 }), a = new Assemblage();
+    const foin = mat(0xffd873, { tex: 'paille', relief: 1.6, roughness: 1 }), a = new Assemblage();
     for (const [x, z, ry] of [[-19, -17, 0.4], [-21.5, -15.5, 1.3], [18, -19, -0.5], [24, -26, 0.9], [-30, -27, 0.2]]) {
       const y = H(x, z) + 0.95;
       a.ajouter(new THREE.CylinderGeometry(1.05, 1.05, 1.5, 32, 1).rotateX(Math.PI / 2), foin, x, y, z, { ry });
@@ -56,6 +56,11 @@ export class Plaine extends Niveau {
     for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2, c = Math.cos(t), d = Math.sin(t); b.ajouter(bloc(0.16, 4.8, 0.12, 0.03, T.bois), boisM, -d * 2.4, c * 2.4, 0, { rz: t }); b.ajouter(bloc(1.0, 3.6, 0.05, 0.01), voile, -d * 2.9 + c * 0.55, c * 2.9 + d * 0.55, 0.02, { rz: t }); for (let k = 0; k < 6; k++) b.ajouter(bloc(1.1, 0.06, 0.09, 0.01), boisM, -d * (1.2 + k * 0.68) + c * 0.5, c * (1.2 + k * 0.68) + d * 0.5, 0.04, { rz: t }); }
     this.ailes = b.finir(); this.ailes.position.set(mx, my + 6.6, mz + 2.6); s.add(this.ailes);
     s.add(nuages(9, 150, 40, 0xfff1da));
+    const bois = [];
+    for (let i = 0; i < 300; i++) { const [z0, h, k] = [[-88, 10, 1], [-118, 17, 2]][i % 2], x = -150 + r() * 300, z = z0 + 6 + r() * 14; if (vague(x * 0.35, z) < -0.1) continue; bois.push({ x, z, y: Math.cos((z - z0) / 60 * Math.PI) * h * (0.7 + 0.32 * Math.sin(x * 0.04 + k * 2.2) + 0.14 * Math.sin(x * 0.1 + k)) - 1.2, s: 1.3 + r() * 1.8 }); }
+    s.add(foretLointaine(bois, [0x6f9a3a, 0x8aa83e, 0xb8963a, 0x5a8a3e]));
+    s.add(volants(18, { zone: [26, 1.6, 14], centre: [0, 1.4, -3] }));
+    s.add(volants(11, { oiseau: true, zone: [90, 7, 20], centre: [0, 24, -60], taille: 1.5, couleurs: [0x5a4a5a, 0x4a3e52], battement: 6, vitesse: 0.7 }));
 
     // Giga
     this.giga = creerGiga();

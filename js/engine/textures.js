@@ -103,6 +103,16 @@ const RECETTES = {
     }
     return 5;
   },
+  paille(H, C) {
+    const a = bruit(90, 5, 3, 151), b = bruit(6, 60, 3, 152), c = bruit(4, 4, 3, 153);
+    for (let i = 0; i < H.length; i++) {
+      const brin = Math.max(a[i], b[i]);
+      H[i] = brin;
+      const k = 0.35 + brin * 0.75 + (c[i] - 0.5) * 0.25;
+      C[i * 3] = k; C[i * 3 + 1] = k * 0.95; C[i * 3 + 2] = k * 0.8;
+    }
+    return 3;
+  },
   // Paroi de montagne : arêtes et éboulis, sans plaques.
   falaise(H, C) {
     const a = bruit(5, 5, 7, 141), b = bruit(12, 3, 6, 142), c = bruit(3, 3, 4, 143);
@@ -239,7 +249,7 @@ const RECETTES = {
 // Combien de mètres du jeu couvre une image avant de se répéter.
 export const TUILE = {
   herbe: 5, terre: 3, roche: 5, falaise: 9, basalte: 7, bois: 2, parquet: 4, brique: 3, enduit: 3,
-  beton: 6, asphalte: 7, dalles: 6, tissu: 1, peau: 1,
+  beton: 6, asphalte: 7, dalles: 6, tissu: 1, paille: 2, peau: 1,
 };
 
 function donnees(tab, srgb) {
