@@ -8,6 +8,8 @@ const HAUT = ['KeyW', 'ArrowUp'];          // Z en AZERTY
 const BAS = ['KeyS', 'ArrowDown'];
 const SAUT = ['Space'];
 const MUR = ['KeyN'];                    // sauter d'un mur à l'autre
+const VISER = ['KeyO'];                  // viser avec l'arc
+const TIRER = ['KeyV'];                  // tirer une flèche
 
 export class Input {
   constructor(element) {
@@ -44,6 +46,8 @@ export class Input {
   get haut() { return this.any(HAUT); }
   get bas() { return this.any(BAS); }
   get saut() { return this.any(SAUT); }
+  get viserAppuye() { return this.anyPressed(VISER); }
+  get tirerAppuye() { return this.anyPressed(TIRER); }
   get murAppuye() { return this.anyPressed(MUR); }
   get sautAppuye() { return this.anyPressed(SAUT); }
 

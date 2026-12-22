@@ -3,7 +3,7 @@ import { Niveau } from './niveau.js';
 import { basic, mat, mesh } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { arbres, buissons, fleurs, foretLointaine, herbe, nuages, rochers, terrain, vague, volants, T } from '../models/decor.js';
+import { arbres, buissons, fleurs, foretLointaine, herbe, nuages, pierre, terrain, vague, volants, T } from '../models/decor.js';
 
 // Les obstacles, vus de côté : x0-x1 = de gauche à droite, y0-y1 = de bas en haut. On ne peut pas les traverser.
 const PIERRE = { x0: -7.1, x1: -4.9, y0: 0, y1: 1.15 };
@@ -49,15 +49,7 @@ export class Prairie extends Niveau {
     s.add(volants(14, { zone: [40, 1.6, 10], centre: [4, 1.6, -4] }));
 
     // Les pierres de Sacha
-    const roche = (b, ry, dessous = 0) => {
-      const g = new THREE.Group(), l = (b.x1 - b.x0) / 2, h = b.y1 - b.y0 + dessous;
-      g.add(rochers([{ x: 0, y: 0, z: 0, s: 1, ry }], 0xb4b6c4));
-      const boite = new THREE.Box3().setFromObject(g), t = boite.getSize(new THREE.Vector3());
-      g.scale.set(l * 2.12 / t.x, h * 1.04 / t.y, 2.9 / t.z);
-      g.position.set((b.x0 + b.x1) / 2, b.y1 - boite.max.y * g.scale.y, 0);
-      s.add(g);
-    };
-    roche(PIERRE, 0.4, 0.5); roche(PIERRE_BASSE, 1, 0.8); roche(PIERRE_HAUTE, 2.2);
+    s.add(pierre(PIERRE, { ry: 0.4, dessous: 0.5 }), pierre(PIERRE_BASSE, { ry: 1, dessous: 0.8 }), pierre(PIERRE_HAUTE, { ry: 2.2 }));
 
     // Le mur suspendu au-dessus des deux pics, la falaise en face, et le panneau avec la flèche
     const a = new Assemblage(), brique = mat(0xb9a3c9, { tex: 'brique', relief: 1.4 }), terre = mat(0x9a7a66, { tex: 'roche', relief: 1.3, roughness: 0.95 }), gazon = mat(0x63b04a, { tex: 'herbe' });

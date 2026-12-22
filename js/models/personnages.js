@@ -23,14 +23,14 @@ function forme(nom, fabrique) {
 }
 
 // Place une pièce : taille (nombre ou [x,y,z]), rotation, trait de contour.
-function piece(parent, geo, materiau, [x, y, z], s = 1, [rx, ry, rz] = [0, 0, 0], trait = null) {
+export function piece(parent, geo, materiau, [x, y, z], s = 1, [rx, ry, rz] = [0, 0, 0], trait = null) {
   const m = mesh(geo, materiau, x, y, z, parent);
   if (Array.isArray(s)) m.scale.set(...s); else m.scale.setScalar(s);
   m.rotation.set(rx, ry, rz);
   if (trait) m.userData.trait = trait;
   return m;
 }
-function groupe(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+export function groupe(parent, x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
 
 // ---------------------------------------------------------------- OUTILS DESSIN ANIMÉ
 // Forme de goutte / flamme (ronde en bas, pointue en haut), comme Gobo et les cheveux de Giga.

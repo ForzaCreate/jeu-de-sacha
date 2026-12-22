@@ -40,6 +40,7 @@ export class Hud {
     b.classList.remove('cache');
     $('hud-boss-vie').style.width = Math.max(0, (vie / max) * 100) + '%';
   }
+  mire(oui) { $('mire').classList.toggle('cache', !oui); } // le rond et les traits quand on vise avec l'arc
   viseur(oui) { $('viseur').classList.toggle('cache', !oui); this.viseurActif = oui; }
 
   message(texte, duree = 1.6) {
