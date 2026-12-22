@@ -111,6 +111,8 @@ export class Ville extends Niveau {
     // Fanions de fête entre les lampadaires, et pigeons dans le ciel
     for (let i = 0; i < 7; i++) fanions(a, [-31.5 + i * 9, 4.4, -5.2], [-22.5 + i * 9, 4.4, -5.2], 14, [0xff4a5e, 0xffc93d, 0x3fa8f0, 0x5cc85a, 0xffffff], 0.55);
     s.add(volants(8, { oiseau: true, zone: [34, 4, 6], centre: [0, 13, -6], taille: 0.55, couleurs: [0xd8dde6, 0x9aa4b4], battement: 9, vitesse: 1 }));
+    // mélangées, pour que chaque bac garde des fleurs même en mode rapide
+    for (let i = fl.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [fl[i], fl[j]] = [fl[j], fl[i]]; }
     s.add(buissons(bac), fleurs(fl, [0xff4a6e, 0xffffff, 0xffc93d]));
     s.add(a.finir());
 
