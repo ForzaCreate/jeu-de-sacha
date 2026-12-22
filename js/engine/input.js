@@ -7,6 +7,7 @@ const DROITE = ['KeyD', 'ArrowRight'];
 const HAUT = ['KeyW', 'ArrowUp'];          // Z en AZERTY
 const BAS = ['KeyS', 'ArrowDown'];
 const SAUT = ['Space'];
+const MUR = ['KeyN'];                    // sauter d'un mur à l'autre
 
 export class Input {
   constructor(element) {
@@ -43,6 +44,7 @@ export class Input {
   get haut() { return this.any(HAUT); }
   get bas() { return this.any(BAS); }
   get saut() { return this.any(SAUT); }
+  get murAppuye() { return this.anyPressed(MUR); }
   get sautAppuye() { return this.anyPressed(SAUT); }
 
   // À appeler à la fin de chaque image.

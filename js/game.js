@@ -8,7 +8,7 @@ import { Rendu } from './engine/rendu.js';
 import { vent } from './engine/materials.js';
 import { transition } from './engine/transition.js';
 import { Hero } from './hero.js';
-import { NIVEAUX } from './levels/index.js';
+import { NIVEAUX, PREMIERE_PARTIE } from './levels/index.js';
 import { Titre } from './scenes/titre.js';
 import { Victoire } from './scenes/victoire.js';
 
@@ -79,7 +79,10 @@ export class Game {
     $('btn-quitter').onclick = () => { montrer('ecran-pause', false); this.afficherTitre(); };
     $('btn-reessayer').onclick = () => { this.vies = this.viesMax; this.score = this.scoreDebutNiveau; this.chargerNiveau(this.index); };
     $('btn-recommencer').onclick = () => this.nouvellePartie(0);
-    $('btn-rejouer').onclick = () => this.nouvellePartie(0);
+    $('btn-accueil').onclick = () => { if (this.etat === 'victoire') this.afficherTitre(); };
+    $('btn-rejouer').onclick = () => { if (this.etat === 'victoire') this.nouvellePartie(0); };
+    $('btn-suivant').onclick = () => this.fuiteDeGiga();
+    $('btn-salon').onclick = () => { if (this.etat === 'fin') this.afficherTitre(); };
   }
 
   // ------------------------------------------------------------ scènes
@@ -101,7 +104,7 @@ export class Game {
   async afficherTitre() {
     this.etat = 'transition';
     await transition.fermer(0.4);
-    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-intro', 'ecran-pause']) montrer(e, false);
+    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-intro', 'ecran-pause']) montrer(e, false);
     this.hud.montrer(false);
     this.hud.viseur(false);
     await this.changerScene(Titre);
@@ -138,8 +141,11 @@ export class Game {
     this.hud.viseur(false);
     $('intro-numero').textContent = `Niveau ${i + 1}`;
     // Le chemin des défis : ceux déjà réussis, celui d'aujourd'hui, ceux qui restent
-    $('intro-chemin').innerHTML = NIVEAUX.map((L, k) =>
-      `<span class="${k < i ? 'fait' : k === i ? 'actuel' : 'avenir'}">${k < i ? '✅' : L.icone}</span>`).join('<i>›</i>');
+    const suite = i >= PREMIERE_PARTIE, debut = suite ? PREMIERE_PARTIE : 0;
+    $('intro-chemin').innerHTML = NIVEAUX.slice(debut, suite ? undefined : PREMIERE_PARTIE).map((L, q) => {
+      const k = q + debut;
+      return `<span class="${k < i ? 'fait' : k === i ? 'actuel' : 'avenir'}">${k < i ? '✅' : L.icone}</span>`;
+    }).join('<i>›</i>');
     $('intro-titre').textContent = N.titre;
     $('intro-consigne').innerHTML = N.consigne;
     montrer('ecran-intro', true);
@@ -187,8 +193,9 @@ export class Game {
     this.hero.vel.y = 9; this.hero.auSol = false;
     this.fx.jet(this.hero.pos.clone().setY(this.hero.pos.y + 2), { n: 30, couleurs: [0xffe14d, 0xff5d8f, 0x5dd6ff, 0xffffff], vitesse: 4 });
     this.attendre(1.8, () => {
-      if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
-      else this.victoire();
+      if (this.index + 1 === PREMIERE_PARTIE) this.victoire();
+      else if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
+      else this.fin();
     });
   }
 
@@ -229,12 +236,40 @@ export class Game {
     this.hud.montrer(false);
     montrer('ecran-intro', false);
     await this.changerScene(Victoire);
-    const record = Math.max(this.score, +(localStorage.getItem('sacha-record') || 0));
-    localStorage.setItem('sacha-record', record);
+    const record = this.garderRecord();
     $('victoire-score').textContent = `Score total : ${this.score} ⭐`;
     $('victoire-record').textContent = `Meilleur score : ${record} ⭐`;
     montrer('ecran-victoire', true);
     this.etat = 'victoire';
+    this.audio.sfx('bravo');
+    await transition.ouvrir();
+  }
+
+  garderRecord() {
+    const record = Math.max(this.score, +(localStorage.getItem('sacha-record') || 0));
+    localStorage.setItem('sacha-record', record);
+    return record;
+  }
+
+  // Bouton « Suivant » : Giga tord les barreaux de sa cage et s'enfuit, puis l'aventure continue.
+  fuiteDeGiga() {
+    if (this.etat !== 'victoire') return;
+    this.etat = 'animation';
+    this.audio.sfx('clic');
+    montrer('ecran-victoire', false);
+    this.niveau.fuir(() => this.chargerNiveau(PREMIERE_PARTIE));
+  }
+
+  // Le dernier niveau construit est réussi.
+  async fin() {
+    this.etat = 'transition';
+    await transition.fermer();
+    this.hud.montrer(false);
+    await this.changerScene(Titre);
+    this.garderRecord();
+    $('fin-score').textContent = `Score total : ${this.score} ⭐`;
+    montrer('ecran-fin', true);
+    this.etat = 'fin';
     this.audio.sfx('bravo');
     await transition.ouvrir();
   }
@@ -270,6 +305,7 @@ export class Game {
     if (inp.pressed.has('KeyM')) { const m = this.audio.basculerMuet(); this.hud.message(m ? 'Son coupé' : 'Son remis', 0.8); }
     if (inp.pressed.has('KeyF')) $('fps').classList.toggle('cache');
     if (this.etat === 'intro' && (inp.pressed.has('Space') || inp.pressed.has('Enter'))) this.commencerDefi();
+    if (this.etat === 'animation' && inp.pressed.has('Space')) this.niveau.passer();
     if (this.etat === 'titre' && inp.pressed.has('Enter')) $('btn-jouer').click();
 
     if (this.etat !== 'pause' && this.niveau) {

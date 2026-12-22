@@ -13,6 +13,7 @@ Le héros **Gobo** traverse une suite de scènes, et chaque scène est un nouvea
 | **D** / **Q** (ou flèches ← →) | avancer / reculer |
 | **Z** / **S** (ou flèches ↑ ↓) | aller vers le fond / vers l'avant (dans certaines scènes) |
 | **Espace** | sauter |
+| **N** | sauter d'un mur à l'autre (dans la prairie) |
 | **Clic de souris** | toucher Giga, les zombies et le boss |
 | **Échap** ou **P** | pause |
 | **M** | couper / remettre le son |
@@ -29,12 +30,15 @@ Les touches marchent aussi bien sur un clavier AZERTY (Z Q S D) que QWERTY (W A 
 5. **La ville des zombies** : cliquer sur les zombies (ils deviennent des soleils), puis battre le boss zombie (15 clics).
 6. **La pluie de jus d'orange** : attraper 10 bouteilles avant qu'elles touchent le sol.
 
-Puis l'écran cœur avec le score total.
+Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Trois boutons : **Accueil** (retour au salon),
+**Recommencer**, et **Suivant**. Avec Suivant, Giga tord les barreaux, s'enfuit, et l'aventure continue :
+
+7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis cliquer sur la flèche.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 6).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 7).
 
 ## Des graphismes qui s'adaptent au PC
 

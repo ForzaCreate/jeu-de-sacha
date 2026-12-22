@@ -23,7 +23,15 @@ export class Hud {
   objectif(texte) {
     const o = $('hud-objectif');
     o.textContent = texte || '';
+    o.classList.remove('etiquette');
     o.style.visibility = texte ? 'visible' : 'hidden';
+  }
+  // L'étiquette en haut de l'écran : un titre, et l'aide en dessous.
+  etiquette(titre, aide) {
+    this.objectif(titre);
+    const p = document.createElement('small'); p.textContent = aide;
+    $('hud-objectif').appendChild(p);
+    $('hud-objectif').classList.add('etiquette');
   }
   score(n) { $('hud-score').textContent = '⭐ ' + n; }
   boss(vie, max) {
