@@ -37,7 +37,7 @@ Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Troi
 7. **La prairie** : sauter sur les pierres et par-dessus les pics, grimper entre deux murs avec N, puis dépasser le panneau.
 8. **Le souterrain** : éviter les boules à pics, s'abriter sous la planche, sauter sur le bouton rouge, puis sur le grand pic.
 9. **La tourelle de l'archer** : éviter les flèches, prendre l'arc, viser (clic droit) et tirer (clic gauche), puis dépasser le panneau.
-10. **Le gros ogre** : prendre l'épée, frapper 25 fois (clic gauche), sauter quand la batte tape le sol, sortir du rond rouge quand il saute, puis dépasser le panneau.
+10. **Le gros ogre** : prendre l'épée, frapper 25 fois (clic gauche), sauter quand la batte tape le sol, sortir du rond rouge ou être en l'air quand il retombe, puis dépasser le panneau.
 11. **Le duel avec Giga** : sauter par-dessus les balles de son pistolet-jouet et cliquer 45 fois sur elle.
 
 À la fin, l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » dit « Bientôt » en attendant la suite.

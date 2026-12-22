@@ -12,16 +12,16 @@ const TOUS_LES = 3;               // il tape avec sa batte toutes les 3 secondes
 const SAUTE_TOUS_LES = 10;        // …et il saute toutes les 10 secondes
 const PREVIENT = 0.8;             // il lève sa batte un peu avant de taper
 const ZONE = 4.6;                 // jusqu'où la batte peut toucher Gobo
-const ROND = 8.6;                 // le rond rouge quand il retombe : dedans, c'est perdu
+const ROND = 8.6;                 // le rond rouge quand il retombe : dedans et pas en l'air, c'est perdu
 const AVANCE_TOUS_LES = 20, PAS = 2.2, RESTE = 3; // toutes les 20 s il avance de 2 pas, reste un peu, puis recule de 2 pas
 const SORTIE = 10;
 
 // Niveau 10 — le gros ogre (idée de Sacha, 22/12/2026) : foncer dans l'épée pour la prendre, clic gauche pour frapper,
-// Espace pour sauter quand la batte tape le sol, sortir du rond rouge quand il saute. 25 coups, l'ogre tombe, puis on dépasse le panneau.
+// Espace pour sauter quand la batte tape le sol, sortir du rond rouge (ou être en l'air) quand il retombe. 25 coups, l'ogre tombe, puis on dépasse le panneau.
 export class Ogre extends Salle {
   static titre = 'Le gros ogre';
   static icone = '👹';
-  static consigne = '<b>Prends l’épée et bats l’ogre !</b> Il faut 25 coups.<br><b>Clic gauche</b> : coup d’épée &nbsp;·&nbsp; <b>Espace</b> : sauter quand il tape avec sa batte<br>Quand il saute, <b>sors du rond rouge</b> avant qu’il retombe !';
+  static consigne = '<b>Prends l’épée et bats l’ogre !</b> Il faut 25 coups.<br><b>Clic gauche</b> : coup d’épée &nbsp;·&nbsp; <b>Espace</b> : sauter quand il tape avec sa batte<br>Quand il saute, <b>sors du rond rouge</b>, ou sois en l’air quand il retombe !';
   static musique = 'ville';
 
   creer() {
@@ -168,12 +168,12 @@ export class Ogre extends Salle {
             this.apres(0.35, () => { this.rond.visible = false; });
             this.audio.sfx('coup'); this.game.secouer(0.5, 0.4);
             for (const x of [-1.6, 1.6]) this.fx.jet(new THREE.Vector3(this.ox + x, 0.1, 0.5), { n: 14, forme: 'poussiere', couleurs: [0xd0cab8, 0xa8a494], vitesse: 4, haut: 0.5, gravite: 3, vie: 0.6, taille: 1.7 });
-            if (Math.abs(p.x - this.ox) < ROND) this.perdre('L’ogre est retombé sur Gobo');
+            if (Math.abs(p.x - this.ox) < ROND && p.y < 0.3) this.perdre('L’ogre est retombé sur Gobo');
           }
         } else if (this.tSaut >= SAUTE_TOUS_LES && this.tCoup > 0.8 && this.tCoup < TOUS_LES - PREVIENT) {
           this.saut = { t: 0 }; this.audio.sfx('saut');
           this.rond.visible = true; this.rond.position.x = this.ox;
-          if (Math.abs(p.x - this.ox) < ROND) this.hud.flottant(p.clone().setY(p.y + 2.6), 'Sors du rouge !');
+          if (Math.abs(p.x - this.ox) < ROND) this.hud.flottant(p.clone().setY(p.y + 2.6), 'Sors du rouge, ou saute !');
         } else if (this.marcher(dt)) accroupi = Math.abs(Math.sin(this.marche.t * Math.PI * 2)) * 0.25;
         else batte = this.batte(dt);
         O.ombre.position.y = 0.03 - o.position.y;
