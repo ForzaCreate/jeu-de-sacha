@@ -30,6 +30,7 @@
   </div>
   <div id="bulles"></div>
   <div id="message" class="cache"></div>
+  <div id="choix" class="cache"></div>
   <div id="viseur" class="cache"></div>
   <svg id="mire" class="cache" viewBox="0 0 400 400" aria-hidden="true">
     <circle cx="200" cy="200" r="150"/><path d="M200,30V175M200,225V370M30,200H175M225,200H370"/><circle class="centre" cx="200" cy="200" r="6"/>
@@ -51,7 +52,7 @@
     <div id="liste-niveaux" class="cache"></div>
     <p class="aide-touches">
       <b>Z Q S D</b> ou <b>flèches</b> : bouger &nbsp;·&nbsp; <b>Espace</b> : sauter &nbsp;·&nbsp; <b>Clic</b> : toucher, tirer, frapper<br>
-      <b>Échap</b> : pause &nbsp;·&nbsp; <b>N</b> : sauter d’un mur à l’autre &nbsp;·&nbsp; <b>Clic droit</b> : viser avec l’arc &nbsp;·&nbsp; <b>M</b> : couper le son
+      <b>Échap</b> : pause &nbsp;·&nbsp; <b>N</b> : sauter d’un mur à l’autre &nbsp;·&nbsp; <b>Clic droit</b> : viser, lancer &nbsp;·&nbsp; <b>M</b> : couper le son
     </p>
   </div>
 
@@ -105,7 +106,13 @@
     </div>
   </div>
 
-  <!-- Écran « Bravo ! » avec les 3 étoiles, après le dernier niveau -->
+  <!-- Entre les deux combats contre le ninja -->
+  <div id="ecran-entracte" class="ecran cache">
+    <button id="btn-entracte-salon" class="btn-petit grand">Retourner au salon</button>
+    <button id="btn-entracte-suite" class="btn-petit fleche" aria-label="Continuer"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M8,28H64V8L112,40 64,72V52H8Z"/></svg></button>
+  </div>
+
+  <!-- Écran « Bravo ! » avec les 3 étoiles, à la fin de chaque partie -->
   <div id="ecran-fin" class="ecran cache">
     <h2 class="titre-fin">Bravo !</h2>
     <svg class="etoiles" viewBox="0 0 720 250" role="img" aria-label="3 étoiles">

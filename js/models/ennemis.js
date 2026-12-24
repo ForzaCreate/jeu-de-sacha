@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { basic, mat, ombre, perso } from '../engine/materials.js';
-import { compacter } from '../engine/formes.js';
+import { basic, mat, ombre, perso, texCanvas } from '../engine/materials.js';
+import { bloc, compacter } from '../engine/formes.js';
 import { GEOS as G, groupe, piece } from './personnages.js';
-import { creerArc } from './objets.js';
+import { creerArc, creerPoignard, creerShuriken } from './objets.js';
 
 // Les ennemis de la suite de l'aventure.
 const NOIR = 0x17121c, trait = [NOIR, 0.02], droit = [0, 0, 0];
@@ -95,4 +95,86 @@ export function creerOgre() {
       tete.rotation.z = Math.sin(t * 1.4) * 0.04 + Math.sin(choc * 20) * 0.08 * choc;
     },
   };
+}
+
+// Le ninja rouge de Sacha : un bandeau sur la tête, un poignard, et un sac pour l'argent.
+export function creerNinja() {
+  const objet = new THREE.Group(), corps = groupe(objet);
+  const rouge = perso(0xd3202f, { roughness: 0.6 }), sombre = perso(0x9c1220), nuit = perso(0x1c1830), peau = perso(0xf3c9a0), noir = basic(NOIR), acier = mat(0xd5dbea, { metalness: 0.8, roughness: 0.22 });
+  piece(corps, G.capsule, rouge, [0, 0.95, 0], [0.36, 0.36, 0.28], droit, trait);
+  piece(corps, G.cyl, nuit, [0, 0.72, 0], [0.38, 0.13, 0.31], droit, trait);
+  piece(corps, bloc(0.16, 0.46, 0.05, 0.02), nuit, [0.1, 0.86, 0.29], 1, [0, 0, 0.5]);
+  piece(corps, bloc(0.16, 0.7, 0.05, 0.02), sombre, [-0.05, 1.08, 0.26], 1, [-0.12, 0, 0.55]);
+  const tete = groupe(corps, 0, 1.78, 0.02);
+  piece(tete, G.sphere, rouge, [0, 0, 0], [0.5, 0.47, 0.47], droit, trait);
+  piece(tete, G.sphere, peau, [0, 0.03, 0.09], [0.4, 0.15, 0.4]);
+  piece(tete, G.cyl, nuit, [0, 0.21, 0], [0.475, 0.13, 0.45], droit, trait);
+  piece(tete, bloc(0.26, 0.13, 0.04, 0.02), acier, [0, 0.22, 0.44], 1, [-0.1, 0, 0]);
+  for (const [a, l] of [[0.5, 0.55], [0.95, 0.45]]) piece(tete, bloc(l, 0.12, 0.03, 0.01), nuit, [-0.42 - l * 0.4 * Math.cos(a), 0.2 - l * 0.45 * Math.sin(a), -0.3], 1, [0, 0.5, a], trait);
+  const ouverts = groupe(tete), croix = groupe(tete); croix.visible = false;
+  for (const k of [-1, 1]) {
+    piece(ouverts, G.sphereBas, basic(0xffffff), [k * 0.16, 0.03, 0.44], [0.1, 0.085, 0.06]);
+    piece(ouverts, G.sphereBas, noir, [k * 0.14, 0.03, 0.49], [0.045, 0.06, 0.03]);
+    piece(ouverts, G.capsule, noir, [k * 0.17, 0.115, 0.47], [0.022, 0.09, 0.03], [0, 0, Math.PI / 2 + k * 0.35]);
+    for (const q of [-1, 1]) piece(croix, G.boite, noir, [k * 0.16, 0.03, 0.49], [0.2, 0.045, 0.03], [0, k * 0.25, q * 0.8]);
+  }
+  const bras = [-1, 1].map((k) => {
+    const b = groupe(corps, k * 0.36, 1.25, 0);
+    piece(b, G.capsule, rouge, [0, -0.27, 0], [0.12, 0.3, 0.12], droit, trait);
+    piece(b, G.cyl, nuit, [0, -0.42, 0], [0.125, 0.12, 0.125]);
+    piece(b, G.sphere, peau, [0, -0.6, 0], 0.13, droit, trait);
+    return b;
+  });
+  const jambes = [-1, 1].map((k) => {
+    const j = groupe(corps, k * 0.17, 0.62, 0);
+    piece(j, G.capsule, rouge, [0, -0.28, 0], [0.15, 0.24, 0.15], droit, trait);
+    piece(j, G.sphere, nuit, [0, -0.54, 0.07], [0.16, 0.1, 0.24], droit, trait);
+    return j;
+  });
+  const sac = groupe(corps, 0.42, 0.98, -0.42), toile = perso(0xb98a55, { roughness: 0.9 });
+  piece(sac, G.sphere, toile, [0, 0, 0], [0.5, 0.56, 0.46], droit, trait);
+  piece(sac, G.cone, toile, [0, 0.6, 0], [0.3, 0.42, 0.28], [Math.PI, 0, 0], trait);
+  piece(sac, G.toreO, perso(0x6b4427), [0, 0.5, 0], 0.17, [Math.PI / 2, 0, 0]);
+  compacter(objet);
+  const euro = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ transparent: true, map: texCanvas(128, 128, (x) => { x.fillStyle = '#5a3416'; x.font = '900 110px sans-serif'; x.textAlign = 'center'; x.fillText('€', 64, 104); }) }));
+  euro.position.set(0.2, 0, 0.47); euro.rotation.y = 0.35; sac.add(euro);
+  const poignard = creerPoignard(); poignard.position.set(0, -0.62, 0.06); poignard.rotation.x = 1.5; bras[0].add(poignard);
+  const shuriken = creerShuriken(0.8); shuriken.position.set(0, -0.78, 0.12); shuriken.visible = false; bras[0].add(shuriken);
+  const sh = ombre(0.55); objet.add(sh);
+  objet.scale.setScalar(1.15);
+  let t = 0, choc = 0;
+  return {
+    objet, ombre: sh, sac, poignard, shuriken, hauteur: 2.6,
+    ko(oui) { ouverts.visible = !oui; croix.visible = oui; },
+    touche() { choc = 1; },
+    // vol : 0 à 1, les pieds en avant (il casse la fenêtre). lance : 0 à 1, le bras part en arrière puis en avant. saute : 0 à 1.
+    anim(dt, { vol = 0, lance = 0, saute = 0 } = {}) {
+      t += dt; choc = Math.max(0, choc - dt * 4);
+      const arme = lance < 0.6 ? lance / 0.6 : 1 - (lance - 0.6) / 0.4;           // le bras se lève…
+      bras[0].rotation.set(-2.7 * arme * (1 - vol), 0, -0.45 - vol * 2 - saute * 0.7);
+      bras[1].rotation.set(0, 0, 0.45 + vol + saute * 0.7);
+      jambes[0].rotation.x = -1.2 * vol + saute * 0.5; jambes[1].rotation.x = -1.65 * vol - saute * 0.6;
+      corps.rotation.x = -0.5 * vol - (lance > 0 && lance < 0.6 ? 0.12 * arme : 0) - choc * 0.3;
+      corps.position.y = Math.sin(t * 3) * 0.015;
+      corps.scale.y = 1 + Math.sin(t * 3) * 0.012 - choc * 0.12;
+      tete.rotation.z = Math.sin(choc * 18) * 0.15 * choc;
+    },
+  };
+}
+
+// Les 3 canards qui tournent au-dessus de la tête quand on est assommé.
+export function creerCanards() {
+  const objet = new THREE.Group(), jaune = perso(0xffd93d), noir = basic(NOIR), fin = [NOIR, 0.012];
+  const rond = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.035, 10, 60).rotateX(Math.PI / 2), basic(0xffffff)); objet.add(rond);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3, c = groupe(objet, Math.cos(a) * 1.15, 0.1, Math.sin(a) * 1.15);
+    c.rotation.y = -a; c.scale.setScalar(1.35);                                   // il regarde là où il va
+    piece(c, G.sphere, jaune, [0, 0, 0], [0.2, 0.16, 0.26], droit, fin);
+    piece(c, G.sphere, jaune, [0, 0.2, 0.14], 0.14, droit, fin);
+    piece(c, G.sphere, perso(0xff8a2a), [0, 0.18, 0.3], [0.08, 0.035, 0.09]);
+    piece(c, G.cone, jaune, [0, 0.07, -0.26], [0.08, 0.2, 0.05], [-1.1, 0, 0]);
+    for (const k of [-1, 1]) piece(c, G.sphereBas, noir, [k * 0.07, 0.24, 0.25], 0.025);
+  }
+  compacter(objet);
+  return objet;
 }

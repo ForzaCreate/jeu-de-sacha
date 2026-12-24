@@ -108,6 +108,7 @@ html, body {
 #liste-niveaux button { font-size: 17px; padding: 8px 14px; border-radius: 14px; border: 0; font-family: inherit; cursor: pointer; background: #ffe14d; color: #333; font-weight: bold; }
 #liste-niveaux button:hover { background: #fff; }
 #liste-niveaux:not(.cache) ~ .aide-touches { display: none; } /* la liste des niveaux prend toute la place */
+#ecran-titre:has(#liste-niveaux:not(.cache)) .titre-jeu { font-size: clamp(32px, 5vw, 64px); }
 .aide-touches { position: absolute; bottom: 18px; background: rgba(0,0,0,.55); padding: 6px 18px; border-radius: 14px; font-size: 17px; line-height: 1.7; color: #ddd; text-shadow: 0 2px 3px #000; }
 
 .carte {
@@ -190,3 +191,17 @@ html, body {
 #hud-objectif.etiquette { background: rgba(20,16,58,.92); color: #fff; border: 3px solid #fff; border-radius: 18px; text-shadow: none; text-align: center; }
 #hud-objectif.etiquette ~ #hud-boss { top: 104px; }
 #hud-objectif small { display: block; font-size: 17px; font-weight: 600; color: #d8d2ff; margin-top: 2px; }
+
+/* Les boutons au milieu d'une scène (l'ascenseur, « Continuer ») */
+#choix { position: fixed; left: 0; right: 0; bottom: 9vh; display: flex; gap: 16vw; justify-content: center; z-index: 8; pointer-events: none; }
+#choix.coin { justify-content: flex-end; right: 40px; bottom: 32px; }
+#choix button { pointer-events: auto; margin: 0; animation: rebond .3s ease-out; }
+.btn-petit.vert { background: linear-gradient(#35b06a, #1c7a45); }
+.btn-petit.vert:hover { background: linear-gradient(#4acb82, #259358); }
+
+/* Entre les deux combats contre le ninja */
+#ecran-entracte { gap: 5vh; background: radial-gradient(circle, rgba(60,40,140,.45), rgba(15,8,45,.8)); }
+#ecran-entracte .btn-petit { margin: 0; }
+.btn-petit.fleche { padding: 22px 46px; border-radius: 34px; background: linear-gradient(#35b06a, #1c7a45); }
+.btn-petit.fleche:hover { background: linear-gradient(#4acb82, #259358); }
+.btn-petit.fleche svg { display: block; width: 150px; fill: #fff; }
