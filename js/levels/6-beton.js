@@ -3,7 +3,7 @@ import { Niveau } from './niveau.js';
 import { mat, basic, perso, texCanvas } from '../engine/materials.js';
 import { Assemblage, bloc, sculpter, tour, tube } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
-import { arbres, buissons, fleurs, herbe, immeuble, instances, volants, T } from '../models/decor.js';
+import { arbres, buissons, fleurs, immeuble, instances, volants, T } from '../models/decor.js';
 import { chutes, flottants, gravats, rayons } from '../models/details.js';
 import { GEOS as G, creerBouteille } from '../models/personnages.js';
 
@@ -67,11 +67,9 @@ export class Beton extends Niveau {
     const eau = mat(0x4fb4dc, { roughness: 0.04, metalness: 0.35, emissive: 0x1a6a90, emissiveIntensity: 0.25 });
     a.ajouter(tour([[3.0, 0], [3.1, 0.1], [3.1, 0.62], [2.98, 0.72], [2.75, 0.72], [2.7, 0.6], [2.7, 0.1]], 60), betonC, 0, 0, -13); a.ajouter(new THREE.CircleGeometry(2.72, 48).rotateX(-Math.PI / 2), eau, 0, 0.55, -13);
     a.ajouter(tour([[0.5, 0.3], [0.34, 0.7], [0.26, 1.6], [0.4, 1.8], [1.35, 2.1], [1.42, 2.24], [1.3, 2.24], [0.4, 2.02], [0.0001, 2.0]], 44), beton, 0, 0, -13); a.ajouter(new THREE.CircleGeometry(1.3, 40).rotateX(-Math.PI / 2), eau, 0, 2.2, -13);
-    // Lierre sur les murs, mauvaises herbes, cailloux, feuilles mortes, rayons de lumière et gouttes dans l'air
-    const grr = alea(66), cail = [], brins = []; for (let i = 0; i < 260; i++) cail.push({ x: (grr() - 0.5) * 38, y: 0.01, z: grr() < 0.5 ? -8.6 + grr() * 1.6 : 6 + grr() * 3, s: 0.02 + grr() * grr() * 0.09 });
+    // Cailloux, feuilles mortes, rayons de lumière et gouttes dans l'air
+    const grr = alea(66), cail = []; for (let i = 0; i < 260; i++) cail.push({ x: (grr() - 0.5) * 38, y: 0.01, z: grr() < 0.5 ? -8.6 + grr() * 1.6 : 6 + grr() * 3, s: 0.02 + grr() * grr() * 0.09 });
     s.add(gravats(cail, [0xb0b4ba, 0x868c96, 0xd0d2d4]));
-    for (let i = 0; i < 260; i++) { const p = Math.round((grr() - 0.5) * 24) * 1.5; brins.push({ x: grr() < 0.5 ? p : (grr() - 0.5) * 38, y: 0, z: grr() < 0.5 ? -8.2 - grr() * 3 : 5.6 + grr() * 3.4 }); }
-    s.add(herbe(260, () => brins.pop() || null, (x, z, c) => c.setHSL(0.27, 0.5, 0.42), { taille: 0.32, graine: 67 }));
     s.add(chutes(36, { zone: [40, 14], centre: [0, -4], haut: 11, sol: 0.03, taille: 0.13, couleurs: [0x9ac048, 0xd8a83a], planent: true, attente: 4 }));
     s.add(flottants(110, { zone: [40, 10, 16], centre: [0, 5, -4], taille: 0.05, couleurs: [0xffffff, 0xcfeaff], vitesse: [0.3, 0.04, 0.05], force: 0.7 }));
     s.add(rayons([[-13, 0.16], [-5, 0.12], [5, 0.15], [12, 0.12]].map(([x, force]) => ({ x, y: 9, z: -15, l: 3, h: 19, incline: 0.35, force })), 0xeaf4ff));
