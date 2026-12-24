@@ -106,7 +106,7 @@ export class Volcan extends Niveau {
 
   lancerTambour() {
     // Secondes pour traverser l'écran : doux pour un débutant, puis un peu plus vite à chaque tambour (dans Scratch : 1 s).
-    this.dureeTraversee = Math.max(1.5, 2.1 - this.passes * 0.07);
+    this.dureeTraversee = Math.max(2.2, 3 - this.passes * 0.09);
     this.tambour.objet.position.set(10.5, 0, this.hero.pos.z);
     this.tambour.objet.visible = true;
     this.enRoute = true;
@@ -148,8 +148,8 @@ export class Volcan extends Niveau {
     t.roule.rotation.z += (vitesse / 0.55) * dt;
     if (Math.random() < 0.3) this.fx.jet(new THREE.Vector3(t.objet.position.x + 0.5, 0.1, t.objet.position.z), { n: 1, forme: 'poussiere', couleurs: [0xb89a90, 0x8a6e68], vitesse: 0.8, gravite: 0, haut: 0.6, vie: 0.6, taille: 1.6 });
 
-    // Contact avec Gobo ? (dans Scratch : Game over)
-    if (this.enJeu && this.hero.touche(t.objet.position, 0.55, 1.1)) {
+    // Contact avec Gobo ? (dans Scratch : Game over) Un peu plus petit que le tambour : frôler ne compte pas.
+    if (this.enJeu && this.hero.touche(t.objet.position, 0.4, 0.9)) {
       this.enRoute = false;
       this.fx.jet(this.hero.pos, { n: 25, couleurs: [0xe8321e, 0xffffff] });
       this.perdre('Le tambour a touché Gobo');
