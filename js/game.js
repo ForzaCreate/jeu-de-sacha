@@ -329,7 +329,6 @@ export class Game {
       if (this.fx) this.fx.update(dt, this.camera);
     }
     this.hud.update(dt, this.camera, inp);
-    this.audio.update();
     let dx = 0, dy = 0;
     const sc = this.secousse;
     if (sc && sc.t > 0 && this.etat !== 'pause') {

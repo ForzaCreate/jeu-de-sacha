@@ -1,65 +1,23 @@
 // Sons du jeu : les voix enregistrées dans le jeu Scratch de Sacha (fichiers mp3),
-// des petits bruitages fabriqués par l'ordinateur, et une musique façon console rétro.
+// des petits bruitages fabriqués par l'ordinateur, et des musiques jouées par un petit orchestre (assets/musiques/).
 
 const VOIX = ['un-voleur-a-vole', 'esquiver', 'un-voleur', 'touche-moi', 'aie', 'jus-d-orange', 'zombie', 'perdu'];
 
-// Musiques : une note par case, « - » = on prolonge, « . » = silence. Notes : C D E F G A B (+ # ), octave.
-const MUSIQUES = {
-  titre: {
-    bpm: 132, onde: 'square',
-    lead: 'E5 . G5 . A5 . G5 E5 D5 . E5 . C5 . . . E5 . G5 . A5 . B5 A5 G5 . E5 . G5 - - . ' +
-          'C6 . B5 . A5 . G5 E5 D5 . E5 . G5 . . . A5 . G5 . E5 . D5 C5 D5 . E5 . C5 - - . ',
-    basse: 'C3 . C3 . G2 . G2 . A2 . A2 . F2 . G2 . ',
-  },
-  calme: {
-    bpm: 112, onde: 'triangle',
-    lead: 'C5 . E5 . G5 . E5 . F5 . A5 . G5 - - . E5 . G5 . C6 . G5 . A5 . F5 . D5 . G5 - - . ',
-    basse: 'C3 . . . G2 . . . F2 . . . G2 . . . ',
-  },
-  volcan: {
-    bpm: 150, onde: 'square',
-    lead: 'A4 . A4 C5 . A4 E5 . D5 . C5 . B4 . G4 . A4 . A4 C5 . A4 E5 . G5 . F5 . E5 - - . ',
-    basse: 'A2 A2 . A2 F2 F2 . F2 G2 G2 . G2 E2 E2 . E2 ',
-  },
-  plaine: {
-    bpm: 138, onde: 'square',
-    lead: 'G5 . E5 G5 . E5 C5 . D5 . E5 . C5 - - . G5 . E5 G5 . E5 C6 . B5 . A5 . G5 - - . ',
-    basse: 'C3 . G3 . C3 . G3 . F2 . C3 . G2 . D3 . ',
-  },
-  ville: {
-    bpm: 120, onde: 'sawtooth',
-    lead: 'E4 . . G4 . . A#4 . A4 . G4 . E4 - - . E4 . . G4 . . A#4 . B4 . A#4 . A4 - - . ',
-    basse: 'E2 . E2 . E2 . E2 . D2 . D2 . C2 . B1 . ',
-  },
-  beton: {
-    bpm: 160, onde: 'square',
-    lead: 'C5 D5 E5 . G5 . E5 . A5 . G5 . E5 . D5 . C5 D5 E5 . G5 . C6 . B5 . A5 . G5 - - . ',
-    basse: 'C3 . C3 C3 A2 . A2 A2 F2 . F2 F2 G2 . G2 G2 ',
-  },
-  victoire: {
-    bpm: 140, onde: 'square',
-    lead: 'C5 E5 G5 C6 - . G5 C6 - - - . A5 B5 C6 D6 E6 - - - D6 - C6 - - - - - . . . . ',
-    basse: 'C3 . G3 . C3 . G3 . F3 . C4 . G3 . C3 . ',
-  },
-};
-
-const NOMS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-function freq(n) {
-  const m = /^([A-G])(#?)(\d)$/.exec(n);
-  if (!m) return 0;
-  const midi = 12 * (+m[3] + 1) + NOMS[m[1]] + (m[2] ? 1 : 0);
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-function parse(s) { return s.trim().split(/\s+/); }
+// Une musique par ambiance : assets/musiques/<nom>.mp3, une boucle d'environ 30 secondes.
+const VOLUME_MUSIQUE = 0.35;
 
 export class Audio {
   constructor() {
     this.ctx = null;
     this.buffers = {};
     this.muet = localStorage.getItem('sacha-muet') === '1';
-    this.musique = null;
-    this.prochaineNote = 0;
-    this.pas = 0;
+    this.nomMusique = null; // la musique demandée par l'écran ou le niveau
+    this.musique = null;    // celle qu'on entend : { source, gain }
+    // Fenêtre cachée : le son se met en pause avec le jeu.
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
+    });
   }
 
   // Le navigateur n'autorise le son qu'après un clic : on démarre ici.
@@ -71,11 +29,12 @@ export class Audio {
     this.maitre.gain.value = this.muet ? 0 : 1;
     this.maitre.connect(this.ctx.destination);
     this.busMusique = this.ctx.createGain();
-    this.busMusique.gain.value = 0.11;
+    this.busMusique.gain.value = VOLUME_MUSIQUE;
     this.busMusique.connect(this.maitre);
     this.busSfx = this.ctx.createGain();
     this.busSfx.gain.value = 0.5;
     this.busSfx.connect(this.maitre);
+    if (this.nomMusique) this.lancerMusique(this.nomMusique);
     await Promise.all(VOIX.map(async (nom) => {
       try {
         const r = await fetch(`assets/sons/${nom}.mp3`);
@@ -167,47 +126,42 @@ export class Audio {
     }
   }
 
+  // Le fichier se charge et se prépare en arrière-plan, sans ralentir les images.
   jouerMusique(nom) {
-    if (!this.ctx) { this.musiqueEnAttente = nom; return; }
     if (this.nomMusique === nom) return;
+    this.arreterMusique();
     this.nomMusique = nom;
-    this.musique = MUSIQUES[nom] ? {
-      ...MUSIQUES[nom], leadNotes: parse(MUSIQUES[nom].lead), basseNotes: parse(MUSIQUES[nom].basse),
-    } : null;
-    this.pas = 0;
-    this.prochaineNote = this.ctx.currentTime + 0.1;
+    if (this.ctx) this.lancerMusique(nom);
   }
-  arreterMusique() { this.musique = null; this.nomMusique = null; }
 
-  // Appelé à chaque image : prépare les notes un peu à l'avance.
-  update() {
-    if (!this.ctx) return;
-    if (this.musiqueEnAttente) { const n = this.musiqueEnAttente; this.musiqueEnAttente = null; this.jouerMusique(n); }
-    const m = this.musique; if (!m) return;
-    const dureePas = 60 / m.bpm / 2; // croches
-    while (this.prochaineNote < this.ctx.currentTime + 0.2) {
-      const t = this.prochaineNote;
-      this.note(m.leadNotes, this.pas, t, dureePas, m.onde, 0.5);
-      this.note(m.basseNotes, this.pas, t, dureePas, 'triangle', 0.9);
-      this.pas++;
-      this.prochaineNote += dureePas;
+  async lancerMusique(nom) {
+    let buffer;
+    try {
+      const r = await fetch(`assets/musiques/${nom}.mp3`);
+      buffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
+    } catch (e) {
+      console.warn('musique manquante', nom, e);
+      if (this.nomMusique === nom) this.nomMusique = null; // on réessaiera au prochain écran
+      return;
     }
+    if (this.nomMusique !== nom || this.musique) return; // on a changé d'écran pendant le chargement
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, this.ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.3);
+    source.connect(gain).connect(this.busMusique);
+    source.start();
+    this.musique = { source, gain };
   }
 
-  note(notes, pas, t, dureePas, onde, vol) {
-    const i = pas % notes.length;
-    const n = notes[i];
-    if (n === '-' || n === '.') return;
-    let len = 1;
-    while (notes[(i + len) % notes.length] === '-' && len < notes.length) len++;
-    const o = this.ctx.createOscillator(); o.type = onde; o.frequency.value = freq(n);
-    const g = this.ctx.createGain();
-    const d = dureePas * len * 0.92;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.01);
-    g.gain.setValueAtTime(vol, t + d * 0.6);
-    g.gain.linearRampToValueAtTime(0, t + d);
-    o.connect(g).connect(this.busMusique);
-    o.start(t); o.stop(t + d + 0.02);
+  arreterMusique() {
+    this.nomMusique = null;
+    if (!this.musique) return;
+    const { source, gain } = this.musique, t = this.ctx.currentTime;
+    gain.gain.setTargetAtTime(0, t, 0.1);
+    source.stop(t + 0.6);
+    this.musique = null;
   }
 }

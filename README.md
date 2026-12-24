@@ -83,6 +83,7 @@ js/engine/            les outils : clavier/souris, sons, affichage, transitions,
   ciel.js             le ciel et sa lumière
   rendu.js            ombres, halo lumineux et niveaux de qualité
 assets/sons/          les voix enregistrées dans le jeu Scratch
+assets/musiques/      les musiques, une par ambiance (petit orchestre)
 assets/dessins/       les dessins de Sacha (accrochés au mur de la maison)
 vendor/               three.js, la bibliothèque 3D
 ```
@@ -103,3 +104,4 @@ Aucune installation n'est nécessaire : il suffit d'ouvrir le jeu avec un petit 
 - Idées, règles, dessins et voix : **Sacha**.
 - 3D : [three.js](https://threejs.org) (licence MIT, voir `vendor/three-LICENSE.txt`).
 - Personnages, décors, musiques et bruitages refaits pour ce jeu.
+- Sons des instruments des musiques : FluidR3 GM de Frank Wen (licence MIT, voir `assets/musiques/LICENCE-instruments.txt`).
