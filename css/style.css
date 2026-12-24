@@ -210,3 +210,13 @@ html, body {
 #ecran-choix { justify-content: flex-start; pointer-events: none; }
 #ecran-choix .btn-petit { pointer-events: auto; margin-top: 22px; font-size: 26px; padding: 10px 32px; }
 #eclair { position: fixed; inset: 0; z-index: 9; background: #eafffb; opacity: 0; pointer-events: none; }
+
+/* Le petit feu tricolore de « Pas bouger », toujours visible même quand le vrai feu est loin */
+#feu { position: absolute; top: 96px; right: 28px; display: flex; flex-direction: column; gap: 9px; padding: 12px; border-radius: 22px; background: #23263a; border: 3px solid #fff; }
+#feu.cache { display: none; }
+#feu i { width: 46px; height: 46px; border-radius: 50%; background: #4a1a20; }
+#feu i:nth-child(2) { background: #4a3414; }
+#feu i:nth-child(3) { background: #14452a; }
+#feu[data-n="0"] i:nth-child(1) { background: #ff2f3a; box-shadow: 0 0 22px #ff2f3a; }
+#feu[data-n="1"] i:nth-child(2) { background: #ffa02a; box-shadow: 0 0 22px #ffa02a; }
+#feu[data-n="2"] i:nth-child(3) { background: #37e06a; box-shadow: 0 0 22px #37e06a; }
