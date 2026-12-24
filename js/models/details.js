@@ -129,17 +129,86 @@ export function gravats(points, couleurs = [0x9a8a82, 0x776a68, 0xb3a59a]) {
   return m;
 }
 
-// Des grappes de cristaux qui brillent. points = [{ x, y, z, s, rx, rz, ry }]
-export function cristaux(points, couleur = 0x7a5aff, lueur = 0.3) {
-  const r = alea(91), l = [];
-  for (let i = 0; i < 7; i++) {
-    const h = i ? 0.45 + r() * 0.75 : 1.5, q = i ? 0.09 + r() * 0.1 : 0.2, a = i * 2.4, m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(i ? Math.cos(a) * 0.55 : 0, 0, i ? Math.sin(a) * 0.55 : 0.05));
-    m.setPosition(Math.sin(a) * -0.16 * !!i, 0, Math.cos(a) * 0.16 * !!i);
-    l.push({ geo: new THREE.CylinderGeometry(q, q * 0.8, h, 6).translate(0, h / 2 - 0.1, 0), m }, { geo: new THREE.ConeGeometry(q, q * 1.7, 6).translate(0, h - 0.1 + q * 0.85, 0), m });
+// De vrais cristaux de roche : chaque pointe est taillée de travers, avec des voiles et des fêlures à l'intérieur
+// (on les voit bouger en profondeur quand la caméra avance), des bords clairs et des facettes qui scintillent.
+function pointe(r, q, h, m) {
+  const n = 6, bas = [], epaule = [], P = [], C = [], alea1 = r(), som = [(r() - 0.5) * q * 0.7, h, (r() - 0.5) * q * 0.7], a0 = r() * 6;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * Math.PI / 3 + (r() - 0.5) * 0.35, k = q * (0.8 + r() * 0.35), x = Math.cos(a) * k, z = Math.sin(a) * k;
+    bas.push([x * 0.85, -0.12, z * 0.85]); epaule.push([x, h - q * (1.1 + r() * 1.1), z]);
   }
-  const g = peindre(coller(l), (v, c) => c.setScalar(0.25 + 0.9 * Math.min(1, Math.max(0, v.y) / 1.3)));
-  const c = new THREE.Color(couleur);
-  return instances(g, mat(couleur, { roughness: 0.12, metalness: 0.1, emissive: c.getHex(), emissiveIntensity: lueur, flatShading: true, vertexColors: true }), points, { ombre: false });
+  const tri = (...t) => { for (const v of t) { P.push(...v); C.push(Math.max(0, v[1] / h), alea1, r()); } };
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(bas[i], epaule[i], bas[j]); tri(bas[j], epaule[i], epaule[j]); tri(epaule[i], som, epaule[j]); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.computeVertexNormals();
+  return { geo: g, m };
+}
+function grappe(graine) {
+  const r = alea(graine), l = [], e = new THREE.Euler(), n = 9 + ((r() * 4) | 0);
+  for (let i = 0; i < n + 16; i++) {
+    const petit = i >= n, a = i * 2.4 + r(), d = i ? (petit ? 0.16 + r() * 0.26 : 0.1 + r() * 0.24) : 0, penche = i ? d * (1.1 + r() * 0.9) : 0.06;
+    const m = new THREE.Matrix4().makeRotationFromEuler(e.set(Math.cos(a) * penche, 0, -Math.sin(a) * penche)); m.setPosition(Math.sin(a) * d, 0, Math.cos(a) * d);
+    l.push(pointe(r, petit ? 0.025 + r() * 0.04 : i ? 0.06 + r() * 0.075 : 0.15, petit ? 0.12 + r() * 0.2 : i ? 0.4 + r() * 0.75 : 1.4, m));
+  }
+  return coller(l);
+}
+function matiereCristal(couleur, lueur) {
+  const m = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.07, metalness: 0, envMapIntensity: 1.6, flatShading: true });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.temps = vent.temps; s.uniforms.lueur = { value: lueur };
+    s.vertexShader = `attribute vec3 color; varying vec3 vInfo, vMonde;\n` + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vInfo = color; vMonde = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
+    s.fragmentShader = `uniform float temps, lueur; varying vec3 vInfo, vMonde;
+      float hz(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+      float voile(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hz(i), hz(i + vec3(1, 0, 0)), f.x), mix(hz(i + vec3(0, 1, 0)), hz(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hz(i + vec3(0, 0, 1)), hz(i + vec3(1, 0, 1)), f.x), mix(hz(i + vec3(0, 1, 1)), hz(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+      ` + s.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 nM = inverseTransformDirection(normal, viewMatrix), vue = normalize(vMonde - cameraPosition), dedans = refract(vue, nM, 0.65);
+      float brume = 0.0, felure = 0.0;
+      for (int i = 1; i < 4; i++) { // trois couches de plus en plus profondes
+        vec3 q = (vMonde + dedans * float(i) * 0.07) * vec3(7.0, 3.6, 7.0) + vInfo.y * 17.0; float b = voile(q);
+        brume += b * b * 0.4; felure += smoothstep(0.035, 0.0, abs(voile(q * 1.9 + 5.0) - 0.5)) * (1.1 - float(i) * 0.25);
+      }
+      float bord = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5), haut = vInfo.x;
+      vec3 base = diffuse, clair = mix(base, vec3(1.0), 0.5);
+      vec3 coeur = base * (0.05 + 0.3 * haut) + base * brume * (0.35 + 0.9 * haut) + clair * (felure * 0.24 + bord * 0.5);
+      float strie = 0.96 + 0.04 * sin(vMonde.y * 46.0 + vInfo.y * 40.0);      // les fines rayures de croissance
+      float eclat = pow(max(0.0, sin(temps * (0.7 + vInfo.y) + hz(floor(nM * 5.0 + 0.37) + vInfo.y * 90.0) * 6.28 + dot(cameraPosition.xy, vec2(0.9)))), 26.0);
+      outgoingLight = outgoingLight * mix(0.25, 0.6, haut) * strie + coeur * lueur * strie + clair * eclat * 1.3 * haut;
+      outgoingLight *= mix(0.3, 1.0, smoothstep(0.0, 0.22, haut));              // le pied se perd dans la roche
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'cristal';
+  return m;
+}
+let imgLueur = null;
+const lueurDouce = () => imgLueur ??= texCanvas(64, 64, (g) => { const d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.35, 'rgba(255,255,255,.32)'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); });
+
+// Des grappes de cristaux de roche, avec leur lumière sur la pierre et des étincelles en étoile au bout des pointes.
+// points = [{ x, y, z, s, rx, rz, ry }]
+export function cristaux(points, couleur = 0x7a5aff, { lueur = 1, graine = 91, force = 0.3 } = {}) {
+  const o = new THREE.Group(), matiere = matiereCristal(couleur, lueur), formes = 3, clair = new THREE.Color(couleur).lerp(new THREE.Color(0xffffff), 0.55);
+  for (let k = 0; k < formes; k++) {
+    const l = points.filter((_, i) => i % formes === k); if (!l.length) continue;
+    const m = instances(grappe(graine + k * 7), matiere, l, { ombre: true }); o.add(m);
+  }
+  const mt = new THREE.MeshBasicMaterial({ map: lueurDouce(), color: couleur, transparent: true, opacity: force, blending: THREE.AdditiveBlending, depthWrite: false }); mt.userData.texPartagee = true;
+  o.add(instances(new THREE.PlaneGeometry(1, 1), mt, points.map((p) => ({ x: p.x, y: p.y + (p.rx > 2 ? -0.5 : 0.45) * p.s, z: p.z + 0.35 * p.s, s: p.s * 3.4 })), { recoit: false }));
+  // les étincelles : une étoile à quatre branches qui s'allume un court instant
+  const g = semer(new THREE.PlaneGeometry(2, 2), points.length * 2, graine + 3), lieu = new Float32Array(points.length * 8), v = new THREE.Vector3(), e = new THREE.Euler(), r = alea(graine + 4);
+  for (let i = 0; i < points.length * 2; i++) { const p = points[i >> 1]; v.set((r() - 0.5) * 0.5, i % 2 ? 0.5 + r() * 0.5 : 1.36, (r() - 0.5) * 0.3 + 0.12).multiplyScalar(p.s).applyEuler(e.set(p.rx || 0, p.ry || 0, p.rz || 0)); lieu.set([p.x + v.x, p.y + v.y, p.z + v.z + 0.06, p.s], i * 4); }
+  g.setAttribute('lieu', new THREE.InstancedBufferAttribute(lieu, 4));
+  const et = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { temps: vent.temps, c: { value: clair } },
+    vertexShader: `attribute vec4 hasard, lieu; uniform float temps; varying vec2 p; varying float f;
+      void main() { p = position.xy; f = pow(max(0.0, sin(temps * (0.8 + hasard.x * 0.9) + hasard.y * 6.28)), 14.0);
+        vec4 mv = modelViewMatrix * vec4(lieu.xyz, 1.0); mv.xy += position.xy * (0.16 + 0.3 * lieu.w) * (0.4 + 0.6 * f); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 c; varying vec2 p; varying float f; void main() { vec2 a = abs(p); float b = max(0.0, 1.0 - length(p)), k = b * b * (0.018 / (a.x * a.y * 6.0 + 0.012)) + pow(b, 9.0) * 1.5; gl_FragColor = vec4(c * 1.6, min(1.0, k) * f); ${SORTIE} }`,
+  }));
+  et.frustumCulled = false; et.renderOrder = 5; o.add(et);
+  return o;
 }
 
 // Champignons : chapeau à pois. lueur > 0 = ils brillent dans le noir.
