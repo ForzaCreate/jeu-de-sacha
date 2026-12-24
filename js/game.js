@@ -104,6 +104,7 @@ export class Game {
     if (ancien) ancien.detruire();
     this.hud.viderBulles();
     this.hud.choix(null);
+    this.hud.feu(null);
     this.camera.position.set(0, 5, 10);
     const n = new Classe(this);
     this.fx = new Particules(n.scene);
@@ -172,8 +173,8 @@ export class Game {
     // Le chemin des défis : ceux déjà réussis, celui d'aujourd'hui, ceux qui restent
     const debut = PARTIES.findLast((d) => d <= i), apres = PARTIES.find((d) => d > i);
     $('intro-chemin').innerHTML = NIVEAUX.slice(debut, apres).map((L, q) => {
-      const k = q + debut;
-      return `<span class="${k < i ? 'fait' : k === i ? 'actuel' : 'avenir'}">${k < i ? '✅' : L.icone}</span>`;
+      const k = q + debut, fait = k !== i && (L.cle ? this.jeuxFaits.has(L.cle) : k < i);
+      return `<span class="${fait ? 'fait' : k === i ? 'actuel' : 'avenir'}">${fait ? '✅' : L.icone}</span>`;
     }).join('<i>›</i>');
     $('intro-titre').textContent = N.titre;
     $('intro-consigne').innerHTML = N.consigne;
@@ -223,7 +224,13 @@ export class Game {
     }
     this.attendre(delai, () => {
       const suivant = this.index + 1;
-      if (NIVEAUX[this.index].choix) { this.choisirJeu(); return; }
+      const { cle, choix } = NIVEAUX[this.index];
+      if (cle) this.jeuxFaits.add(cle);
+      if (cle && NIVEAUX.every((N) => !N.cle || this.jeuxFaits.has(N.cle))) {   // les deux jeux sont réussis
+        this.index = NIVEAUX.findLastIndex((N) => N.cle);
+        this.fin(); return;
+      }
+      if (cle || choix) { this.choisirJeu(); return; }
       if (suivant === PREMIERE_PARTIE) this.victoire();
       else if (suivant === NIVEAUX.length || PARTIES.includes(suivant)) this.fin();
       else if (NIVEAUX[this.index].entracte) this.entracte();
@@ -311,10 +318,8 @@ export class Game {
     await transition.ouvrir();
   }
   choisir(cle) {
-    const i = NIVEAUX.findIndex((N) => N.cle === cle);
     this.audio.sfx('clic');
-    if (i >= 0) this.chargerNiveau(i);
-    else this.hud.message('Bientôt !', 1.5);                              // ce jeu n'est pas encore construit
+    this.chargerNiveau(NIVEAUX.findIndex((N) => N.cle === cle));
   }
 
   // Une partie de l'aventure est réussie : l'écran « Bravo ! » avec les 3 étoiles.

@@ -15,8 +15,10 @@ import { Bureau } from './12-bureau.js';
 import { Shurikens } from './13-shurikens.js';
 import { Ninja } from './14-ninja.js';
 import { Fleche } from './15-fleche.js';
+import { Monstres } from './16-monstres.js';
+import { Feu } from './17-feu.js';
 
-export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle, Ogre, Duel, Bureau, Shurikens, Ninja, Fleche];
+export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle, Ogre, Duel, Bureau, Shurikens, Ninja, Fleche, Monstres, Feu];
 
 // Après ce nombre de niveaux : l'écran cœur, où Giga est en cage. La suite commence quand elle s'enfuit.
 export const PREMIERE_PARTIE = 6;

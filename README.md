@@ -51,12 +51,17 @@ L'écran « Bravo ! » revient, puis un petit film (Espace pour passer) : Gobo j
 
 15. **La mini flèche** : cliquer en haut ou en bas de l'écran pour diriger la flèche, sans toucher les lignes ni les pics, jusqu'au rond qui téléporte.
 
-Ensuite, on choisit son jeu. Les deux jeux sont en construction.
+Ensuite, on choisit son jeu, dans l'ordre qu'on veut (un jeu réussi disparaît de l'écran de choix) :
+
+16. **Buster monstre** : toucher 30 monstres aux bras de pierre avec un pistolet-jouet (clic droit), sans se laisser toucher (Espace pour sauter).
+17. **Pas bouger** : avancer quand le feu est vert, s'arrêter quand il est orange, ne surtout pas avancer au rouge, et arriver derrière le feu.
+
+Quand les deux sont réussis, l'écran « Bravo ! » revient. « Niveau supérieur » dit « Bientôt » en attendant la suite.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 15).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 17).
 
 ## Des graphismes qui s'adaptent au PC
 
