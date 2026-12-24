@@ -26,7 +26,7 @@ export class Ogre extends Salle {
 
   creer() {
     const s = this.scene;
-    this.creerSalle({ mur: 0x7f8a78, sol: 0x8f8878, torches: [-14, -7, 0, 7, 14, 21], droite: 27 });
+    this.creerSalle({ mur: 0x7f8a78, sol: 0x8f8878, torches: [-14, -7, 0, 7, 14, 21], droite: 27, tissu: 0x2f6a3a });
     s.add(pierre({ x0: EPEE - 0.7, x1: EPEE + 0.7, y0: 0, y1: 0.3 }, { profondeur: 1.3, dessous: 0.3 }));
     this.epee = creerEpee(); this.epee.position.set(EPEE, 1.9, 0); this.epee.rotation.z = Math.PI; s.add(this.epee);
     this.halo = new THREE.PointLight(0xffe070, 16, 6, 1.5); this.halo.position.set(EPEE, 1.8, 1.4); s.add(this.halo);

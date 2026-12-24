@@ -23,7 +23,7 @@ export class Shurikens extends Immeuble {
 
   creer() {
     const s = this.scene;
-    this.creerPiece({ trous: [{ x: -11, l: 6, y0: 2, y1: 6.2 }, { x: 11, l: 6, y0: 2, y1: 6.2 }] });
+    this.creerPiece({ meubles: [['etagere', -5.9], ['tableau', -1.4], ['affiche', 4], ['plante', 1.9], ['classeur', 5.4], ['horloge', 5.9], ['plante', -15.4], ['paysage', -17.5], ['eau', 15.4]], trous: [{ x: -11, l: 6, y0: 2, y1: 6.2 }, { x: 11, l: 6, y0: 2, y1: 6.2 }] });
     this.ville.position.y = -14;
     this.ninja = creerNinja(); this.ninja.sac.visible = this.ninja.poignard.visible = false; this.ninja.shuriken.visible = true;
     this.ninja.objet.position.set(NINJA, 0, 0); this.ninja.objet.rotation.y = -1; s.add(this.ninja.objet);

@@ -5,6 +5,7 @@ import { mat, mesh, ombre } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { halo, lave, pierre, T } from '../models/decor.js';
+import { champignons, chaine, chutes, cristaux, flammes, flottants, gravats, lanterne, os, racines, tonneau, toiles, caisse } from '../models/details.js';
 import { creerGiga } from '../models/personnages.js';
 import { creerBoulePics } from '../models/objets.js';
 
@@ -37,6 +38,7 @@ export class Souterrain extends Niveau {
     const haut = new Assemblage();
     haut.ajouter(bloc(80, 5, 9, 0.3, T.roche), mur, 0, 11, -1);
     for (let i = 0; i < 60; i++) { const k = 0.5 + r() * 1.5; haut.ajouter(new THREE.ConeGeometry(0.28 + k * 0.22, k * 1.5, 9), mur, -24 + r() * 48, 8.6 - k * 0.7, -4 + r() * 2.6, { rx: Math.PI }); }
+    racines(haut, Array.from({ length: 16 }, () => [-23 + r() * 42, 8.7, -3.6 + r() * 1.6, 1.2 + r() * 2.2]));
     s.add(haut.finir({ ombres: false }));
     const a = new Assemblage();
     a.ajouter(bloc(3, 34, 9, 0.2, T.roche), mur, -21.5, -6, -1);
@@ -49,6 +51,7 @@ export class Souterrain extends Niveau {
     a.ajouter(new THREE.CylinderGeometry(0.16, 0.16, 5, 20), fer, mx, 6.3, -0.4);
     a.ajouter(bloc(PLANCHE.x1 - PLANCHE.x0, 0.4, 2.6, 0.08, T.bois), mat(0xb07a45, { tex: 'bois', relief: 1.4 }), mx, 3.7, 0);
     a.ajouter(new THREE.CylinderGeometry(0.62, 0.7, 0.22, 32), fer, BOUTON, PIERRE_BOUTON.y1 + 0.05, 0);
+    this.detailler(a, r);
     s.add(a.finir());
     s.add(pierre(PIERRE, { ry: 0.4, dessous: 0.5 }), pierre(PIERRE_BOUTON, { ry: 1.4, dessous: 0.6 }));
     this.rouge = mesh(new THREE.SphereGeometry(0.5, 28, 14, 0, 7, 0, Math.PI / 2), mat(0xff1f30, { emissive: 0xff1020, emissiveIntensity: 0.7, roughness: 0.25 }), BOUTON, PIERRE_BOUTON.y1 + 0.14, 0, s);
@@ -95,6 +98,49 @@ export class Souterrain extends Niveau {
     this.hero.reglages({ limites: { minX: -19.2, maxX: 15.4, minZ: 0, maxZ: 0 }, profondeur: false, poussieres: [0xd8c4b4, 0xb8a49a], solides: this.solides, sol: () => (this.effondre ? -60 : 0) });
     this.phase = 'route';
     this.regarder(null);
+  }
+
+  // Une vraie vieille mine : poutres, lanternes, chaînes, tonneaux, os, cristaux, champignons qui brillent,
+  // et surtout de la terre qui tombe du plafond.
+  detailler(a, r) {
+    const s = this.scene, poutre = mat(0x7a5232, { tex: 'bois', relief: 1.8, roughness: 0.95 }), lampes = [];
+    for (const x of [-17.2, -7.2, 3.1, 11.4]) { // les étais de bois
+      for (const k of [-1, 1]) a.ajouter(bloc(0.42, 8.6, 0.42, 0.06, T.bois), poutre, x + k * 1.75, 4.3, -3.75, { rz: k * 0.03 });
+      a.ajouter(bloc(4.6, 0.5, 0.5, 0.07, T.bois), poutre, x, 7.6, -3.7);
+      for (const k of [-1, 1]) a.ajouter(bloc(0.24, 1.7, 0.24, 0.04, T.bois), poutre, x + k * 1.25, 6.9, -3.7, { rz: -k * 0.8 });
+      lanterne(a, x, 5.4, -3.2, 1.9); lampes.push([x, 5.2, -3.2, 0.3]); s.add(halo(0xffb050, 5.5, x, 5.4, -3.1, 0.34));
+    }
+    s.add(flammes(lampes));
+    tonneau(a, -19.4, 0, -2.9); tonneau(a, -14.4, 0, -3.1, { s: 0.9 }); tonneau(a, -13, 0, -2.7, { s: 0.85, couche: true, ry: 0.4 }); caisse(a, 5.9, 0, -3, 1.2, 0.2); caisse(a, 5.7, 1.2, -3.1, 0.8, 0.6); caisse(a, -5.6, 0, -3.2, 1.1, -0.2);
+    for (const [x, z, ry] of [[-16.4, 1.2, 0.4], [-8, -2.4, 1.2], [3.4, 1.4, 2.2], [1.6, -2.8, 0.2]]) os(a, x, 0, z, ry, 1.1);
+    for (const [x, n] of [[-11, 14], [-1.4, 9], [6.6, 17]]) chaine(a, x, 8.6, -2.9, n);
+    // des rails de wagonnet, au fond
+    const rail = mat(0x7c6a62, { metalness: 0.6, roughness: 0.5 });
+    for (const z of [-1.55, -2.35]) a.ajouter(bloc(TROU + 19.5, 0.09, 0.1, 0.02), rail, (TROU - 20) / 2, 0.13, z);
+    for (let x = -19.4; x < TROU - 0.6; x += 1.15) a.ajouter(bloc(0.34, 0.09, 1.35, 0.03, T.bois), poutre, x, 0.05, -1.95, { ry: (r() - 0.5) * 0.1 });
+
+    const cr = (n, f) => Array.from({ length: n }, () => ({ ry: r() * 6, ...f() }));
+    s.add(cristaux(cr(15, () => ({ x: -19 + r() * 30, y: -0.05, z: -3.7 + r() * 0.5, s: 0.45 + r() * 0.8, rx: 0.2, rz: (r() - 0.5) * 0.6 })), 0x3ac8ff));
+    s.add(cristaux(cr(12, () => ({ x: -20 + r() * 38, y: 1.6 + r() * 5.4, z: -4.5, s: 0.4 + r() * 0.7, rx: 1.2, rz: (r() - 0.5) * 1.4 })), 0xb45aff));
+    const ch = []; for (let i = 0; i < 17; i++) { const cx = -19 + r() * 29.6, devant = r() < 0.4; for (let k = 0; k < 4; k++) ch.push({ x: cx + (r() - 0.5) * 0.9, y: 0, z: (devant ? 1.55 : -3.3) + (r() - 0.5) * 0.6, s: devant ? 0.4 + r() * 0.45 : 0.7 + r() * 1.1, ry: r() * 6, rz: (r() - 0.5) * 0.35 }); }
+    s.add(champignons(ch, 0x22b89a, 0.25));
+    const gr = []; for (let i = 0; i < 700; i++) { const z = r() < 0.3 ? 1.2 + r() * 0.75 : -0.8 - r() * 3.1; gr.push({ x: -19.8 + r() * 30.6, y: 0.01, z, s: 0.03 + r() * r() * 0.16 }); }
+    s.add(gravats(gr, [0x9a8078, 0x6e5a5e, 0xb89a86]));
+    s.add(toiles([[-19.9, 8.3, -3.4, 2.6], [-9, 7.3, -3.5, 1.4], [1.3, 7.3, -3.5, 1.5], [17.9, 8.3, -4.1, 2.4, -Math.PI / 2]]));
+    // la terre : des miettes partout, et de plus gros bouts au fond et devant
+    s.add(chutes(150, { zone: [38, 4.6], centre: [-1.5, -1.4], haut: 8.4, taille: 0.12, couleurs: [0xd0a890, 0x8a6a5e], attente: 2.6 }));
+    s.add(chutes(34, { zone: [31, 1.6], centre: [-4.5, -3], haut: 8.4, taille: 0.26, couleurs: [0xb8917e, 0x7a5e54], attente: 4, graine: 52 }));
+    s.add(flottants(150, { zone: [40, 8, 6], centre: [-1, 4, -0.8], taille: 0.05, couleurs: [0xffd0a0, 0xc8b0ff], vitesse: [0.12, -0.12, 0.02], force: 0.7 }));
+    s.add(flottants(120, { zone: [32, 9, 5], centre: [-4.5, 1.4, -1], taille: 0.06, couleurs: [0xffb040, 0xff4a14], vitesse: [0.2, 1.1, 0], scintille: 0.7, force: 1.5, graine: 44 }));
+  }
+
+  // De temps en temps, un petit paquet de terre se détache du plafond.
+  effriter(dt) {
+    this.tTerre = (this.tTerre ?? 1) - dt;
+    if (this.tTerre > 0) return;
+    this.tTerre = 0.5 + Math.random() * 1.1;
+    const p = new THREE.Vector3(this.hero.pos.x - 8 + Math.random() * 20, 8.3, -3 + Math.random() * 3.6);
+    this.fx.jet(p, { n: 9, forme: 'poussiere', couleurs: [0xa58474, 0x8a6e66, 0xc4a698], vitesse: 0.5, haut: -0.8, gravite: 2.4, vie: 1.3, taille: 0.9 });
   }
 
   regarder(dt) {
@@ -153,6 +199,7 @@ export class Souterrain extends Niveau {
   update(dt) {
     const h = this.hero, p = h.pos, G = this.giga;
     for (const l of this.laves) l.userData.avancer(dt);
+    this.effriter(dt);
     if (this.game.etat !== 'decompte' && this.game.etat !== 'intro') for (const b of this.boules) this.bougerBoule(b, dt);
     this.rouge.scale.y += ((this.phase === 'route' ? 1 + Math.sin(performance.now() / 180) * 0.08 : 0.25) - this.rouge.scale.y) * Math.min(1, dt * 14);
     this.tomber(dt);

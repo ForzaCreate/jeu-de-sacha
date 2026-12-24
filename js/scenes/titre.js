@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { flottants, gravats } from '../models/details.js';
 import { Niveau } from '../levels/niveau.js';
 import { basic, mesh, texCanvas } from '../engine/materials.js';
 import { lumiereDe } from '../engine/ciel.js';
@@ -73,6 +74,10 @@ export class Titre extends Niveau {
     this.giga.objet.rotation.y = -0.4;
     this.giga.objet.scale.setScalar(1.5);
     s.add(this.giga.objet);
+    // petits cailloux et poussières d'étoiles autour d'eux
+    const autour = []; for (let i = 0; i < 46; i++) { const k = i % 2 ? 1 : -1, a = r() * 6.28, d = 1.9 + r() * 2.6; autour.push({ x: k * 4.6 + Math.cos(a) * d, y: -4.6 + Math.sin(a) * d * 0.45, z: -1.5 - r() * 3, s: 0.03 + r() * r() * 0.16 }); }
+    s.add(gravats(autour, [0x8878a8, 0xa898c8, 0x6a5c8a]));
+    s.add(flottants(140, { zone: [22, 12, 8], centre: [0, -1, -2], taille: 0.06, couleurs: [0xffe0a0, 0x9ac0ff], vitesse: [0.12, 0.08, 0], scintille: 0.8, force: 1.1 }));
     // Chacun sur son petit astéroïde
     this.ilots = [[-4.6, 1.75], [4.6, 1.5]].map(([x, t], i) => { const g = rochers([{ x: 0, z: 0, s: t, ry: i * 2 }], 0x8878a8); g.position.x = x; g.position.z = i ? -1 : 0; s.add(g); return g; });
     // la hauteur du caillou juste sous leurs pieds : ils sont posés dessus, sans s'y enfoncer

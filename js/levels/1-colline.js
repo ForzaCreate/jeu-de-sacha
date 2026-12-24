@@ -4,6 +4,7 @@ import { mat, perso, mesh } from '../engine/materials.js';
 import { Assemblage, bloc, peindre } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { arbres, buissons, fleurs, foretLointaine, herbe, maison, nuages, rochers, terrain, vague, volants, T } from '../models/decor.js';
+import { champignons, chutes, flottants, gravats, rayons, souche } from '../models/details.js';
 import { GEOS as G } from '../models/personnages.js';
 
 // Niveau 1 — d'après le premier décor de Sacha : la colline verte et la maison orange.
@@ -52,7 +53,7 @@ export class Colline extends Niveau {
     s.add(this.maison);
 
     // De l'herbe épaisse qui bouge au vent (plus dense près du chemin)
-    s.add(herbe(15000, (q) => {
+    s.add(herbe(21000, (q) => {
       const x = -48 + q() * 92, z = q() < 0.62 ? 7.5 - q() * 15 : -7.5 - q() * 15, b = bordChemin(x);
       if (Math.abs(z) < b + 0.02 || (x > 32.6 && Math.abs(z + 0.5) < 2.9)) return null;
       return { x, y: H(x, z) - 0.03, z, t: Math.abs(z) < b + 0.5 ? 0.6 : z < -7.5 ? 1.35 : 1 };
@@ -91,6 +92,15 @@ export class Colline extends Niveau {
     for (let i = 0; i < 14; i++) { const x = -46 + r() * 84, z = -7 - r() * 12; ro.push({ x, y: H(x, z), z, s: 0.6 + r() * 0.9, ry: r() * 6 }); }
     s.add(rochers(ro));
 
+    // Champignons, souches, cailloux du chemin, pollen, feuilles qui tombent et rayons de soleil
+    const ch = []; for (let i = 0; i < 26; i++) { const cx = -44 + r() * 80, cz = r() < 0.4 ? 3 + r() * 2.5 : -3.4 - r() * 5; for (let k = 0; k < 3; k++) { const x = cx + (r() - 0.5) * 0.9, z = cz + (r() - 0.5) * 0.7; if (x < 32) ch.push({ x, y: H(x, z) - 0.02, z, s: 0.7 + r() * 0.9, ry: r() * 6, rz: (r() - 0.5) * 0.3 }); } }
+    s.add(champignons(ch));
+    const gr = []; for (let i = 0; i < 420; i++) { const x = -44 + r() * 77, z = (r() < 0.75 ? (r() < 0.5 ? 1 : -1) * (0.95 + r() * 0.6) : (r() - 0.5) * 1.7); gr.push({ x, y: this.hauteur(x) + 0.03, z, s: 0.025 + r() * r() * 0.09 }); }
+    s.add(gravats(gr, [0xc9a878, 0xa58a68, 0xdac4a0]));
+    s.add(flottants(110, { zone: [74, 6, 14], centre: [-4, 4.4, 1], taille: 0.06, couleurs: [0xfff6c8, 0xffffff], vitesse: [0.35, 0.05, 0.1], force: 0.8 }));
+    s.add(chutes(34, { zone: [78, 9], centre: [-6, -7], haut: 7.5, sol: 1.2, taille: 0.13, couleurs: [0xc6d84a, 0x7fbf3c], planent: true, attente: 2 }));
+    s.add(rayons(Array.from({ length: 9 }, (_, i) => ({ x: -40 + i * 9 + r() * 4, y: 7.5, z: -7 - r() * 4, l: 1.6 + r() * 2, h: 12, incline: 0.45, force: 0.1 + r() * 0.1 }))));
+
     // Barrière en bois au bord du chemin, et un panneau vers la maison
     const b = new Assemblage(), planche = mat(0xa9763f, { tex: 'bois', relief: 2, roughness: 0.9 });
     for (const [x0, n] of [[-30, 5], [-9, 6], [17, 6]]) for (let i = 0; i <= n; i++) {
@@ -98,6 +108,7 @@ export class Colline extends Niveau {
       b.ajouter(bloc(0.17, 1.15, 0.17, 0.045, T.bois), planche, x, y + 0.45, z, { rz: (r() - 0.5) * 0.12, rx: (r() - 0.5) * 0.1 });
       if (i < n) for (const h of [0.45, 0.8]) { const y2 = H(x + 1.7, z), dy = y2 - y; b.ajouter(bloc(Math.hypot(1.85, dy), 0.12, 0.06, 0.03, T.bois), planche, x + 0.85, y + dy / 2 + h, z + 0.1, { rz: Math.atan2(dy, 1.7) + (r() - 0.5) * 0.04 }); }
     }
+    for (const [x, z, q] of [[-22, -4.3, 1.1], [9, -4, 0.9], [26, 4.2, 0.8]]) souche(b, x, H(x, z), z, q, x);
     const xp = -26, yp = H(xp, -1.9);
     b.ajouter(bloc(0.16, 1.9, 0.16, 0.04, T.bois), planche, xp, yp + 0.8, -1.95);
     b.ajouter(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.8, -0.24], [0.55, -0.24], [0.9, 0], [0.55, 0.24], [-0.8, 0.24]].map((q) => new THREE.Vector2(...q))), { depth: 0.08, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), planche, xp + 0.1, yp + 1.5, -1.85, { rz: 0.05 });
@@ -118,7 +129,8 @@ export class Colline extends Niveau {
     this.hero.reglages({
       limites: { minX: -36, maxX: 33.2, minZ: -1.2, maxZ: 1.2 },
       profondeur: true,
-      sol: (x) => this.hauteur(x),
+      // le chemin est un peu bombé : Gobo marche dessus, pas dedans
+      sol: (x, z) => this.hauteur(x) + 0.062 * Math.max(0, 1 - (z / bordChemin(x)) ** 4),
       poussieres: [0xe3c79a, 0xd2b07c],
     });
     this.placerCamera(new THREE.Vector3(-32, 4.5, 13), new THREE.Vector3(-30, 2, 0));

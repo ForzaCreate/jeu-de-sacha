@@ -3,6 +3,7 @@ import { Salle } from './salle.js';
 import { mat } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { lave, T } from '../models/decor.js';
+import { flottants, lierre } from '../models/details.js';
 import { creerArcher } from '../models/ennemis.js';
 import { creerArc, creerFleche, creerPanneauFleche } from '../models/objets.js';
 
@@ -24,7 +25,7 @@ export class Tourelle extends Salle {
 
   creer() {
     const s = this.scene;
-    this.creerSalle();
+    this.creerSalle({ tissu: 0x5a3a96, vide: [[-40, -9.6], [8, 14]] });
     const a = new Assemblage(), brique = mat(0xb9b2c6, { tex: 'brique', relief: 1.5 }), bois = mat(0x8a5a30, { tex: 'bois', relief: 1.3 });
     // la tourelle
     a.ajouter(new THREE.CylinderGeometry(1.6, 1.8, 4.6, 40), brique, TOUR, 2.3, -1);
@@ -39,6 +40,9 @@ export class Tourelle extends Salle {
     for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i), p.getZ(i));
     this.lave = lave(g, { echelle: 0.08, croute: 0.36, brouillard: false, houle: 0.15 }); this.lave.position.set(MUR.x0 - 8, 0.5, 1); s.add(this.lave);
     const feu = new THREE.PointLight(0xff6a1a, 40, 11, 1.7); feu.position.set(MUR.x0 - 1.5, 2.4, 2.5); s.add(feu);
+
+    s.add(flottants(80, { zone: [12, 8, 8], centre: [MUR.x0 - 5, 4, 0], taille: 0.07, couleurs: [0xffb040, 0xff4a14], vitesse: [0.3, 1.2, 0], scintille: 0.7, force: 1.6, graine: 46 }));
+    s.add(lierre([[TOUR - 1.1, 4.4, 0.55, 2.6], [TOUR + 0.9, 4.4, 0.65, 3.2], [MUR.x1 + 0.05, 4.4, 3.6, 2]]));
 
     // l'arc à ramasser
     this.arc = creerArc(); this.arc.position.set(ARC, 1.5, 0); s.add(this.arc);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mat, texCanvas } from '../engine/materials.js';
+import { basic, mat, texCanvas } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { T } from './decor.js';
@@ -21,6 +21,15 @@ export function creerPoste(lignes) {
   a.ajouter(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 16), pied, -0.1, 0.5, 1.75);
   for (let i = 0; i < 5; i++) a.ajouter(bloc(0.09, 0.08, 0.55, 0.03), pied, -0.1 + Math.sin(i * 1.257) * 0.27, 0.12, 1.75 + Math.cos(i * 1.257) * 0.27, { ry: i * 1.257 });
   a.ajouter(new THREE.CylinderGeometry(0.12, 0.1, 0.28, 20), mat(0xff5d8f), 1.2, 1.72, 0.2);
+  // les petites affaires : lampe, papiers, crayons, tiroirs, souris, touches du clavier, tasse avec son anse
+  const papier = mat(0xffffff, { roughness: 0.9 }), rouge = mat(0xe0463c, { roughness: 0.4 });
+  a.ajouter(bloc(0.75, 0.95, 1.2, 0.03, T.bois), bois, -1.15, 0.95, -0.05); for (const y of [1.25, 0.95, 0.65]) { a.ajouter(bloc(0.66, 0.26, 0.05, 0.02), mat(0xd8a468, { tex: 'bois' }), -1.15, y, 0.56); a.ajouter(new THREE.SphereGeometry(0.035, 10, 8), pied, -1.15, y, 0.61); }
+  a.ajouter(new THREE.CylinderGeometry(0.17, 0.2, 0.05, 20), rouge, -1.35, 1.61, -0.4); a.ajouter(new THREE.CylinderGeometry(0.025, 0.025, 0.75, 8), pied, -1.27, 1.95, -0.4, { rz: -0.25 }); a.ajouter(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8), pied, -1.02, 2.38, -0.35, { rz: -1.1 });
+  a.ajouter(new THREE.CylinderGeometry(0.07, 0.2, 0.26, 20, 1, true), mat(0xe0463c, { roughness: 0.4, side: THREE.DoubleSide }), -0.82, 2.4, -0.32, { rz: 0.35 }); a.ajouter(new THREE.SphereGeometry(0.07, 12, 8), basic(0xffeeb0, { lueur: 1.5 }), -0.84, 2.33, -0.32);
+  for (const [x, z, ry] of [[-0.95, 0.35, 0.2], [-0.88, 0.3, -0.15], [1.35, -0.3, 0.4]]) a.ajouter(bloc(0.42, 0.015, 0.56, 0), papier, x, 1.59 + Math.abs(ry) * 0.05, z, { ry });
+  a.ajouter(new THREE.CylinderGeometry(0.1, 0.09, 0.26, 16), mat(0x3aa0c0, { roughness: 0.4 }), 1.1, 1.71, -0.45); [0xf2b81e, 0xe0463c, 0x3aa05a, 0x2f5fd0].forEach((c, i) => a.ajouter(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6), mat(c), 1.06 + i * 0.03, 1.87, -0.47 + (i % 2) * 0.05, { rz: 0.2 - i * 0.13, rx: (i % 2) * 0.15 }));
+  a.ajouter(new THREE.SphereGeometry(0.1, 14, 10).scale(0.75, 0.45, 1.1), coque, 0.8, 1.62, 0.32); a.ajouter(new THREE.TorusGeometry(0.07, 0.022, 8, 16), mat(0xff5d8f), 1.33, 1.72, 0.2);
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 11; k++) a.ajouter(bloc(0.075, 0.025, 0.085, 0.01), i === 1 && k === 10 ? rouge : papier, -0.46 + k * 0.092, 1.645, 0.2 + i * 0.1);
   g.add(a.finir());
   const image = texCanvas(512, 320, (x, l, h) => {
     x.fillStyle = '#10244a'; x.fillRect(0, 0, l, h); x.fillStyle = '#2f6fd0'; x.fillRect(0, 0, l, 44);

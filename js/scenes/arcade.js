@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Niveau } from '../levels/niveau.js';
-import { mat } from '../engine/materials.js';
+import { mat, texCanvas } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { halo, T } from '../models/decor.js';
 import { creerBorne, neon } from '../models/arcade.js';
+import { cadre, flottants, plante } from '../models/details.js';
 import { entre, melange } from '../models/objets.js';
 
 const L = 512, H = 400;                                                   // taille de l'écran des bornes
@@ -84,7 +85,19 @@ export class FilmArcade extends Niveau {
     this.ciel({ haut: '#1a1040', milieu: '#2a1a5c', bas: '#3a2470', sol: '#1c1440', soleil: [-5, 7, -6], nuages: 0 });
     this.lumieres({ ambiance: 0.95, ciel: 0xb8a8ff, sol: 0x402a70, douce: 0.6, soleil: 0xffe6d0, force: 2.8, dir: [-4, 9, 9], zone: 30 });
     a.ajouter(bloc(50, 14, 0.5, 0, T.enduit), mat(0x4a3590, { tex: 'enduit', relief: 0.7 }), 0, 7, -6);
-    a.ajouter(bloc(50, 0.6, 26, 0, T.enduit), mat(0x3a2a78, { tex: 'enduit', relief: 0.8, roughness: 0.8 }), 0, -0.3, 6);
+    // une moquette de salle de jeux : zigzags, ronds et étoiles
+    const tapis = texCanvas(512, 512, (g) => {
+      const r = alea(14); g.fillStyle = '#2a1c62'; g.fillRect(0, 0, 512, 512); g.lineCap = 'round';
+      for (let i = 0; i < 46; i++) { const x = 30 + r() * 440, y = 30 + r() * 440, c = ['#ff4fa8', '#3ad8ff', '#ffe14d', '#7a5aff'][i % 4]; g.strokeStyle = g.fillStyle = c; g.globalAlpha = 0.65; g.lineWidth = 5; g.beginPath(); if (i % 3 === 0) { g.arc(x, y, 10 + r() * 9, 0, 7); g.stroke(); } else if (i % 3 === 1) { g.moveTo(x, y); for (let k = 1; k < 5; k++) g.lineTo(x + k * 12, y + (k % 2 ? 13 : 0)); g.stroke(); } else { g.arc(x, y, 4 + r() * 5, 0, 7); g.fill(); } }
+      g.globalAlpha = 1; for (let i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,20,.12)'; g.fillRect(r() * 512, r() * 512, 2, 5); }
+    }); tapis.wrapS = tapis.wrapT = THREE.RepeatWrapping; tapis.anisotropy = 8;
+    a.ajouter(bloc(50, 0.6, 26, 0, 5), new THREE.MeshStandardMaterial({ map: tapis, roughness: 0.95 }), 0, -0.3, 6);
+    // affiches de jeux, tabourets, plantes et lumières qui flottent
+    [[-10.4, '#ff4fa8', 'NIVEAU 99'], [-5.4, '#3ad8ff', 'SUPER SCORE'], [5.4, '#ffe14d', 'BONUS !'], [10.4, '#5affc0', 'JOUE ENCORE']].forEach(([x, c, texte], i) => { const q = cadre(2.6, 1.5, (g, l, h) => { g.fillStyle = '#160c3c'; g.fillRect(0, 0, l, h); g.fillStyle = c; for (let k = 0; k < 24; k++) g.fillRect((k * 53) % l, (k * 37) % h, 6, 6); miniGobo(g, l * (0.25 + (i % 2) * 0.5), 110); g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillText(texte, l / 2, h - 24); }, 0x2a1c62); q.position.set(x, 7.6, -5.65); s.add(q); });
+    const assise = mat(0xff4f8a, { roughness: 0.4 }), chrome = mat(0xcfd6e8, { metalness: 0.8, roughness: 0.25 });
+    for (const x of [-7.2, -3.6, 3.6, 7.2]) { a.ajouter(new THREE.CylinderGeometry(0.46, 0.46, 0.18, 30), assise, x + 0.2, 1.1, -2.3); a.ajouter(new THREE.CylinderGeometry(0.48, 0.48, 0.05, 30), chrome, x + 0.2, 0.99, -2.3); a.ajouter(new THREE.CylinderGeometry(0.07, 0.07, 1, 14), chrome, x + 0.2, 0.5, -2.3); a.ajouter(new THREE.CylinderGeometry(0.36, 0.4, 0.06, 30), chrome, x + 0.2, 0.03, -2.3); }
+    plante(a, -9.8, -4.6, { h: 1.7, pot: 0xff4fa8 }); plante(a, 9.8, -4.6, { h: 1.7, pot: 0x3ad8ff, graine: 8 });
+    s.add(flottants(110, { zone: [24, 8, 8], centre: [0, 4, -1.5], taille: 0.05, couleurs: [0xff8ad0, 0x8adfff], vitesse: [0.06, 0.08, 0], force: 0.9 }));
     a.ajouter(bloc(50, 0.12, 0.12, 0.03), neon(0xff4fa8), 0, 5.6, -5.7); a.ajouter(bloc(50, 0.12, 0.12, 0.03), neon(0x3ad8ff), 0, 6.1, -5.7);
     a.ajouter(bloc(50, 0.3, 0.5, 0.05), mat(0x241858), 0, 0.15, -5.6);
     s.add(a.finir());

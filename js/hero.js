@@ -186,7 +186,13 @@ export class Hero {
     this.modele.ombre.scale.setScalar(0.55 * this.modele.taille * s);
 
     if (this.tournoie > 0) { this.tournoie -= dt; this.objet.rotation.y += dt * 14; if (this.auSol) this.vel.x *= 0.9; }
-    this.modele.anim(dt, { vitesse, enLair: !this.auSol, vy: this.vel.y });
+    // La pente sous ses pieds, devant et sur le côté
+    let pente = 0, devers = 0;
+    if (this.auSol) {
+      const a = this.objet.rotation.y, sx = Math.sin(a), cz = Math.cos(a), e = 0.22, H = (x, z) => this.sol(this.pos.x + x, this.pos.z + z);
+      if (Math.abs(H(0, 0) - this.pos.y) < 0.05) { pente = (H(sx * e, cz * e) - H(-sx * e, -cz * e)) / (2 * e); devers = (H(cz * e, -sx * e) - H(-cz * e, sx * e)) / (2 * e); }
+    }
+    this.modele.anim(dt, { vitesse, enLair: !this.auSol, vy: this.vel.y, pente, devers });
   }
 
   // Petit test de contact avec un autre objet (cylindre simple).

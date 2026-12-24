@@ -5,6 +5,7 @@ import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { halo } from '../models/decor.js';
 import { neon } from '../models/arcade.js';
+import { flottants } from '../models/details.js';
 import { FilmArcade } from '../scenes/arcade.js';
 
 const VITESSE = 5.5, MONTE = 4.2;         // la flèche avance toute seule, et monte ou descend aussi vite que MONTE
@@ -31,6 +32,11 @@ export class Fleche extends MondeArcade {
     this.fond = new THREE.Mesh(new THREE.PlaneGeometry(70, 34), new THREE.MeshBasicMaterial({ map: texCanvas(1024, 512, (x) => {
       const d = x.createLinearGradient(0, 0, 0, 512); d.addColorStop(0, '#1c0c5a'); d.addColorStop(1, '#5a1a8a'); x.fillStyle = d; x.fillRect(0, 0, 1024, 512);
       x.strokeStyle = 'rgba(150,110,255,.22)'; x.lineWidth = 2;
+      const r = alea(18); // étoiles, planètes et petits monstres en pixels, tout au fond
+      for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.15 + r() * 0.6})`; const q = r() < 0.12 ? 4 : 2; x.fillRect(r() * 1024, r() * 512, q, q); }
+      for (const [a, b, R, c] of [[180, 150, 46, '#ff6ab0'], [610, 360, 62, '#3aa8e8'], [880, 120, 34, '#ffb04a']]) { x.globalAlpha = 0.3; x.fillStyle = c; x.beginPath(); x.arc(a, b, R, 0, 7); x.fill(); x.globalAlpha = 0.16; x.fillStyle = '#fff'; for (let i = -2; i < 3; i++) x.fillRect(a - R * 0.8, b + i * R * 0.3, R * (1 + (i & 1) * 0.5), R * 0.1); x.globalAlpha = 1; }
+      const M = ['..#..#..', '.######.', '##.##.##', '########', '.#.##.#.', '#......#'];
+      for (const [a, b, c] of [[380, 90, '#8affc8'], [760, 250, '#ff8ad0'], [90, 380, '#ffe14d'], [450, 420, '#8ad8ff']]) { x.globalAlpha = 0.22; x.fillStyle = c; M.forEach((l, j) => [...l].forEach((q, i) => q === '#' && x.fillRect(a + i * 8, b + j * 8, 7, 7))); x.globalAlpha = 1; }
       for (let i = 0; i <= 1024; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.moveTo(0, i); x.lineTo(1024, i); x.stroke(); }
     }) }));
     this.fond.material.map.wrapS = THREE.RepeatWrapping; this.fond.position.set(0, MILIEU, -4); s.add(this.fond);
@@ -65,14 +71,22 @@ export class Fleche extends MondeArcade {
     this.milieu = M;
     this.demi = M.map(([q], i) => i >= M.length - 2 ? 1.7 : THREE.MathUtils.lerp(...LARGE, Math.max(0, Math.min(1, q / LONGUEUR))) / 2);
     this.pics = [];
+    // les murs du chemin : des briques de circuits qui brillent un peu
+    const circuits = (fond, trait) => { const t = texCanvas(512, 512, (g) => {
+      const q = alea(31); g.fillStyle = fond; g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { g.fillStyle = `rgba(255,255,255,${q() * 0.07})`; g.fillRect(i * 64 + 2, k * 64 + 2, 60, 60); }
+      g.strokeStyle = trait; g.fillStyle = trait; g.lineWidth = 3; g.globalAlpha = 0.5;
+      for (let i = 0; i < 24; i++) { const a = 32 + ((q() * 7) | 0) * 64, b = 32 + ((q() * 7) | 0) * 64, d = q() < 0.5 ? 64 : -64, l = ((q() * 2) | 0) * 32 + 32; g.beginPath(); g.moveTo(a, b); g.lineTo(a + l, b); g.lineTo(a + l + 24, b + d * 0.375); g.stroke(); g.beginPath(); g.arc(a, b, 6, 0, 7); g.fill(); g.strokeRect(a + l + 19, b + d * 0.375 - 5, 10, 10); }
+    }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 7, 1 / 7); t.anisotropy = 8; return t; };
     const blanc = mat(0xf2f4ff, { roughness: 0.3, emissive: 0x8a7aff, emissiveIntensity: 0.35 });
     for (const k of [-1, 1]) {
       const L = M.map(([q, h], i) => [q, h + k * this.demi[i]]), ligne = neon(k > 0 ? 0xff4fa8 : 0x3ad8ff), f = new THREE.Shape();
       L.forEach(([q, h], i) => f[i ? 'lineTo' : 'moveTo'](q, h)); f.lineTo(LONGUEUR + 22, MILIEU + k * 13); f.lineTo(-16, MILIEU + k * 13);
-      const plein = new THREE.Mesh(new THREE.ShapeGeometry(f), new THREE.MeshBasicMaterial({ color: k > 0 ? 0x3a1266 : 0x14207a, side: THREE.DoubleSide })); plein.position.z = -0.3; s.add(plein);
+      const plein = new THREE.Mesh(new THREE.ShapeGeometry(f), new THREE.MeshBasicMaterial({ map: k > 0 ? circuits('#3a1266', '#ff6ab8') : circuits('#14207a', '#4ad8ff'), side: THREE.DoubleSide })); plein.position.z = -0.3; s.add(plein);
       for (let i = 0; i < L.length - 1; i++) {
         const [p, q] = [L[i], L[i + 1]], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), an = Math.atan2(dy, dx);
         a.ajouter(bloc(d + 0.1, 0.16, 0.4, 0.05), ligne, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0, { rz: an });
+        a.ajouter(new THREE.SphereGeometry(0.2, 14, 10), blanc, q[0], q[1], 0.05); a.ajouter(bloc(d, 0.05, 0.06, 0.01), ligne, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + k * 0.42, -0.05, { rz: an });
         // trois pics au milieu d'un trait, une fois en haut, une fois en bas
         if (i < 2 || i > L.length - 6 || d < 3.4 || (i + (k > 0 ? 1 : 0)) % 2) continue;
         for (let z = -1; z < 2; z++) {
@@ -83,6 +97,7 @@ export class Fleche extends MondeArcade {
       }
     }
     s.add(a.finir({ ombres: false }));
+    s.add(flottants(420, { zone: [LONGUEUR + 40, 13, 3], centre: [LONGUEUR / 2, MILIEU, -1.8], taille: 0.07, couleurs: [0x3ad8ff, 0xff7ac8], vitesse: [-0.8, 0.1, 0], scintille: 0.6, force: 1.2 }));
     // le rond qui téléporte
     this.rond = new THREE.Group(); this.rond.position.set(LONGUEUR + 3, MILIEU, 0); s.add(this.rond);
     for (const [R, c] of [[1.35, 0x5affc0], [1.02, 0xffffff]]) this.rond.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.1, 14, 60), neon(c)));

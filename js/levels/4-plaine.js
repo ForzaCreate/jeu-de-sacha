@@ -4,6 +4,7 @@ import { mat } from '../engine/materials.js';
 import { Assemblage, bloc, tour } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { arbres, fleurs, foretLointaine, herbe, nuages, rochers, terrain, vague, volants, T } from '../models/decor.js';
+import { champignons, chutes, flottants, rayons, souche } from '../models/details.js';
 import { GEOS as G, creerGiga } from '../models/personnages.js';
 
 // Niveau 4 — la plaine. Dans Scratch : Giga dit « Touche-moi ! » et file partout ;
@@ -26,7 +27,7 @@ export class Plaine extends Niveau {
     const cPre = (x, z, c) => { const v = vague(x * 1.1, z * 1.1 + 3), t = vague(x * 0.4 + 7, z * 0.45); c.setHSL(0.235 - v * 0.025 - t * 0.03, 0.6 + t * 0.05, 0.37 + v * 0.04 + t * 0.035); };
     s.add(terrain({ l: 260, p: 130, cz: -46, nx: 170, nz: 90, hauteur: H, teinte: (x, z, c) => { cPre(x, z, c); c.multiplyScalar(1.2); } }));
     // Hautes herbes dorées, plus rases là où Giga et Gobo courent
-    s.add(herbe(17000, (q) => {
+    s.add(herbe(23000, (q) => {
       const x = (q() - 0.5) * (q() < 0.6 ? 34 : 84), z = q() < 0.62 ? 9 - q() * 24 : -13 - q() * 30, loin = Math.abs(x) > 13 || z < -13;
       return { x, y: H(x, z) - 0.03, z, t: loin ? 1.75 : 0.85 };
     }, (x, z, c) => { cPre(x, z, c); c.multiplyScalar(1.28); }));
@@ -61,6 +62,17 @@ export class Plaine extends Niveau {
     s.add(foretLointaine(bois, [0x6f9a3a, 0x8aa83e, 0xb8963a, 0x5a8a3e]));
     s.add(volants(18, { zone: [26, 1.6, 14], centre: [0, 1.4, -3] }));
     s.add(volants(11, { oiseau: true, zone: [90, 7, 20], centre: [0, 24, -60], taille: 1.5, couleurs: [0x5a4a5a, 0x4a3e52], battement: 6, vitesse: 0.7 }));
+
+    // Pollen doré, feuilles d'automne, champignons, souches, clôture au loin et rayons du soir
+    s.add(flottants(170, { zone: [44, 6, 24], centre: [0, 3.2, -4], taille: 0.06, couleurs: [0xffe08a, 0xffffff], vitesse: [0.45, 0.08, 0.1], force: 1.1 }));
+    s.add(chutes(44, { zone: [60, 14], centre: [0, -22], haut: 9, sol: 0.7, taille: 0.17, couleurs: [0xe08a2a, 0xd8b13a], planent: true, attente: 2 }));
+    s.add(rayons(Array.from({ length: 7 }, (_, i) => ({ x: -26 + i * 8 + r() * 4, y: 9, z: -19 - r() * 5, l: 2 + r() * 2.4, h: 17, incline: 0.65, force: 0.09 + r() * 0.08 })), 0xffdf9a));
+    const ch = []; for (let i = 0; i < 18; i++) { const cx = (r() < 0.5 ? -1 : 1) * (13.5 + r() * 9), cz = 3 - r() * 22; for (let k = 0; k < 3; k++) { const x = cx + (r() - 0.5), z = cz + (r() - 0.5) * 0.8; ch.push({ x, y: H(x, z) - 0.02, z, s: 0.9 + r() * 0.9, ry: r() * 6 }); } }
+    s.add(champignons(ch, 0xc8682a));
+    const cl = new Assemblage(), piquet = mat(0xa87c50, { tex: 'bois', relief: 2, roughness: 0.95 });
+    for (let x = -34; x < 36; x += 2.1) { const y = H(x, -15.5), y2 = H(x + 2.1, -15.5); cl.ajouter(bloc(0.2, 1.3, 0.2, 0.05, T.bois), piquet, x, y + 0.5, -15.5, { rz: (r() - 0.5) * 0.14, rx: (r() - 0.5) * 0.1 }); for (const h of [0.45, 0.9]) cl.ajouter(bloc(Math.hypot(2.2, y2 - y), 0.13, 0.07, 0.03, T.bois), piquet, x + 1.05, (y + y2) / 2 + h, -15.38, { rz: Math.atan2(y2 - y, 2.1) + (r() - 0.5) * 0.04 }); }
+    for (const [x, z, q] of [[-14.5, -4, 1.1], [15.2, -6.5, 1.3]]) souche(cl, x, H(x, z), z, q, x);
+    s.add(cl.finir());
 
     // Giga
     this.giga = creerGiga();
