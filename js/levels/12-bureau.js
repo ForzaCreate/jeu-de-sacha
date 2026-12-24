@@ -30,7 +30,7 @@ export class Bureau extends Immeuble {
   creer() {
     const s = this.scene;
     this.sansStore = FENETRE;                          // le ninja passe par là : pas de store
-    this.creerPiece({ z: MUR, meubles: [['plante', -17.5], ['etagere', -20.5], ['affiche', -9], ['classeur', -9.6], ['horloge', 3], ['eau', -1.1], ['plante', 17.4], ['tableau', 21.5], ['classeur', 24.5], ['etagere', 20]], trous: [{ x: -13, l: 6, y0: 2, y1: 6.2 }, { x: -5, l: 6, y0: 2, y1: 6.2 }, { ...ASC, y0: 0, y1: ASC.h, porte: true }, FENETRE] });
+    this.creerPiece({ z: MUR, meubles: [['plante', -17.5], ['etagere', -20.5], ['affiche', -9], ['classeur', -9.6], ['horloge', 3], ['eau', -1.1], ['plante', 17.1], ['tableau', 22.4], ['classeur', 25.4], ['etagere', 19.4]], trous: [{ x: -13, l: 6, y0: 2, y1: 6.2 }, { x: -5, l: 6, y0: 2, y1: 6.2 }, { ...ASC, y0: 0, y1: ASC.h, porte: true }, FENETRE] });
     // en bas : le bureau
     this.bas = new THREE.Group(); s.add(this.bas);
     for (const p of POSTES) { const o = creerPoste(p.lignes); o.position.set(p.x, 0, p.z); o.rotation.y = p.ry; this.bas.add(o); }
