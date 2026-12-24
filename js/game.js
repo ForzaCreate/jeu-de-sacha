@@ -12,6 +12,7 @@ import { NIVEAUX, PARTIES, PREMIERE_PARTIE } from './levels/index.js';
 import { Titre } from './scenes/titre.js';
 import { Victoire } from './scenes/victoire.js';
 import { Bravo } from './scenes/bravo.js';
+import { Choix } from './scenes/choix.js';
 
 const $ = (id) => document.getElementById(id);
 const montrer = (id, oui) => $(id).classList.toggle('cache', !oui);
@@ -37,6 +38,7 @@ export class Game {
     this.scoreDebutNiveau = 0;
     this.facile = localStorage.getItem('sacha-facile') === '1';
     this.minuteries = [];
+    this.jeuxFaits = new Set();   // les jeux déjà réussis sur l'écran de choix
 
     addEventListener('resize', () => this.redimensionner());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(true); });
@@ -86,10 +88,11 @@ export class Game {
     $('btn-superieur').onclick = () => {
       if (this.etat !== 'fin') return;
       this.audio.sfx('clic');
-      if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
+      if (this.index + 1 < NIVEAUX.length) this.commencerNiveau(this.index + 1);
       else $('fin-bientot').classList.add('visible');                      // la suite n'est pas encore construite
     };
     $('btn-salon').onclick = () => { if (this.etat === 'fin') this.afficherTitre(); };
+    $('btn-choix-salon').onclick = () => { if (this.etat === 'choix') this.afficherTitre(); };
     $('btn-entracte-salon').onclick = () => { if (this.etat === 'entracte') this.afficherTitre(); };
     $('btn-entracte-suite').onclick = () => { if (this.etat === 'entracte') { this.audio.sfx('clic'); this.chargerNiveau(this.index + 1); } };
   }
@@ -114,7 +117,7 @@ export class Game {
   async afficherTitre() {
     this.etat = 'transition';
     await transition.fermer(0.4);
-    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-intro', 'ecran-pause']) montrer(e, false);
+    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-choix', 'ecran-intro', 'ecran-pause']) montrer(e, false);
     this.hud.montrer(false);
     this.hud.viseur(false);
     await this.changerScene(Titre);
@@ -130,14 +133,30 @@ export class Game {
   nouvellePartie(index) {
     this.vies = this.viesMax;
     this.score = 0;
-    this.chargerNiveau(index);
+    this.jeuxFaits.clear();
+    this.commencerNiveau(index);
+  }
+
+  // Certains niveaux ont un petit film avant (on ne le revoit pas quand on réessaie). Espace = passer.
+  async commencerNiveau(i) {
+    const Film = NIVEAUX[i].film;
+    if (!Film) return this.chargerNiveau(i);
+    if (this.etat === 'transition') return;
+    this.etat = 'transition';
+    await transition.fermer();
+    for (const e of ['ecran-titre', 'ecran-fin']) montrer(e, false);
+    this.hud.montrer(false);
+    const film = await this.changerScene(Film);
+    this.etat = 'animation';
+    film.lancer(() => this.chargerNiveau(i));
+    await transition.ouvrir();
   }
 
   async chargerNiveau(i) {
     if (this.etat === 'transition') return;
     this.etat = 'transition';
     await transition.fermer();
-    for (const e of ['ecran-titre', 'ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-pause']) montrer(e, false);
+    for (const e of ['ecran-titre', 'ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-choix', 'ecran-pause']) montrer(e, false);
     this.index = i;
     this.scoreDebutNiveau = this.score;
     const N = NIVEAUX[i];
@@ -204,6 +223,7 @@ export class Game {
     }
     this.attendre(delai, () => {
       const suivant = this.index + 1;
+      if (NIVEAUX[this.index].choix) { this.choisirJeu(); return; }
       if (suivant === PREMIERE_PARTIE) this.victoire();
       else if (suivant === NIVEAUX.length || PARTIES.includes(suivant)) this.fin();
       else if (NIVEAUX[this.index].entracte) this.entracte();
@@ -280,6 +300,23 @@ export class Game {
     this.audio.sfx('porte');
   }
 
+  // L'écran où on choisit entre les deux jeux de la borne d'arcade.
+  async choisirJeu() {
+    this.etat = 'transition';
+    await transition.fermer();
+    this.hud.montrer(false);
+    await this.changerScene(Choix);
+    montrer('ecran-choix', true);
+    this.etat = 'choix';
+    await transition.ouvrir();
+  }
+  choisir(cle) {
+    const i = NIVEAUX.findIndex((N) => N.cle === cle);
+    this.audio.sfx('clic');
+    if (i >= 0) this.chargerNiveau(i);
+    else this.hud.message('Bientôt !', 1.5);                              // ce jeu n'est pas encore construit
+  }
+
   // Une partie de l'aventure est réussie : l'écran « Bravo ! » avec les 3 étoiles.
   async fin() {
     this.etat = 'transition';
@@ -344,6 +381,7 @@ export class Game {
           n.clic(this.raycaster.ray);
         }
       }
+      if (this.etat === 'choix' && inp.clicks.length) { const c = n.viser(); if (c) this.choisir(c.cle); }
       if (this.niveau === n) n.update(dt);
       if (this.fx) this.fx.update(dt, this.camera);
     }

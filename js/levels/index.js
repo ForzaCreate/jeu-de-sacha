@@ -14,10 +14,11 @@ import { Duel } from './11-duel.js';
 import { Bureau } from './12-bureau.js';
 import { Shurikens } from './13-shurikens.js';
 import { Ninja } from './14-ninja.js';
+import { Fleche } from './15-fleche.js';
 
-export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle, Ogre, Duel, Bureau, Shurikens, Ninja];
+export const NIVEAUX = [Colline, Maison, Volcan, Plaine, Ville, Beton, Prairie, Souterrain, Tourelle, Ogre, Duel, Bureau, Shurikens, Ninja, Fleche];
 
 // Après ce nombre de niveaux : l'écran cœur, où Giga est en cage. La suite commence quand elle s'enfuit.
 export const PREMIERE_PARTIE = 6;
 // Les parties de l'aventure commencent à ces places dans la liste. Entre deux parties (et à la fin) : l'écran « Bravo ! ».
-export const PARTIES = [0, PREMIERE_PARTIE, 11];
+export const PARTIES = [0, PREMIERE_PARTIE, 11, 14];

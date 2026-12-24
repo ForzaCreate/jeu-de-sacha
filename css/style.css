@@ -205,3 +205,8 @@ html, body {
 .btn-petit.fleche { padding: 22px 46px; border-radius: 34px; background: linear-gradient(#35b06a, #1c7a45); }
 .btn-petit.fleche:hover { background: linear-gradient(#4acb82, #259358); }
 .btn-petit.fleche svg { display: block; width: 150px; fill: #fff; }
+
+/* Le choix entre deux jeux : seul le bouton du haut est ici, les cases sont dans la scène 3D */
+#ecran-choix { justify-content: flex-start; pointer-events: none; }
+#ecran-choix .btn-petit { pointer-events: auto; margin-top: 22px; font-size: 26px; padding: 10px 32px; }
+#eclair { position: fixed; inset: 0; z-index: 9; background: #eafffb; opacity: 0; pointer-events: none; }
