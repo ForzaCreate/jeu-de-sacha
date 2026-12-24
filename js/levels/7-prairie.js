@@ -4,6 +4,7 @@ import { basic, mat, mesh } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { arbres, buissons, fleurs, foretLointaine, herbe, nuages, pierre, terrain, vague, volants, T } from '../models/decor.js';
+import { champignons, chutes, flottants, gravats, lierre, rayons, souche } from '../models/details.js';
 
 // Les obstacles, vus de côté : x0-x1 = de gauche à droite, y0-y1 = de bas en haut. On ne peut pas les traverser.
 const PIERRE = { x0: -7.1, x1: -4.9, y0: 0, y1: 1.15 };
@@ -31,7 +32,7 @@ export class Prairie extends Niveau {
     const H = (x, z) => { const d = Math.max(0, -z - 5) / 12; return Math.min(1.8, d) * (1.1 + vague(x * 0.7, z * 0.7) * 1.2); };
     const cPre = (x, z, c) => { const v = vague(x * 1.2 + 2, z * 1.2), t = vague(x * 0.4, z * 0.5 + 5); c.setHSL(0.31 - v * 0.02 - t * 0.02, 0.5 + t * 0.05, 0.36 + v * 0.04 + t * 0.03); };
     s.add(terrain({ l: 220, p: 90, cx: 8, cz: -28, nx: 180, nz: 80, hauteur: H, teinte: (x, z, c) => { cPre(x, z, c); c.multiplyScalar(1.25); } }));
-    s.add(herbe(12000, (q) => {
+    s.add(herbe(20000, (q) => {
       const x = -26 + q() * 66, z = q() < 0.6 ? 7 - q() * 13 : -6 - q() * 20;
       if (x > FALAISE.x0 - 0.2 && z < 2.6 && z > -4.2) return null;
       return { x, y: H(x, z) - 0.03, z, t: z < -6 ? 1.4 : Math.abs(z) < 1 ? 0.55 : 0.85 };
@@ -49,6 +50,19 @@ export class Prairie extends Niveau {
     s.add(nuages(9, 150, 42));
     s.add(volants(14, { zone: [40, 1.6, 10], centre: [4, 1.6, -4] }));
 
+    // Champignons, souches, pollen, feuilles qui volent, rayons de soleil et petits cailloux au pied des pierres
+    const ch = []; for (let i = 0; i < 26; i++) { const cx = -22 + r() * 58, cz = r() < 0.35 ? 2.6 + r() * 2.6 : -2.4 - r() * 7; if (cx > 12.5 && cz < 3.4 && cz > -5) continue; for (let k = 0; k < 3; k++) { const x = cx + (r() - 0.5), z = cz + (r() - 0.5) * 0.7; ch.push({ x, y: H(x, z) - 0.02, z, s: 0.8 + r(), ry: r() * 6, rz: (r() - 0.5) * 0.3 }); } }
+    s.add(champignons(ch, 0xd8452f));
+    const gr = []; for (const b of [PIERRE, PIERRE_BASSE, { x0: 9, x1: 13.6 }, { x0: 13.4, x1: 33 }]) for (let i = 0; i < 60; i++) gr.push({ x: b.x0 - 0.5 + r() * (b.x1 - b.x0 + 1), y: 0.02, z: b.x0 > 13 ? 2.45 + r() * 0.8 : (r() < 0.5 ? -1 : 1) * (1.1 + r() * 0.9), s: 0.03 + r() * r() * 0.16 });
+    s.add(gravats(gr, [0xb4b6c4, 0x8f8a96, 0xa08a78]));
+    s.add(flottants(130, { zone: [60, 7, 14], centre: [6, 4, 0], taille: 0.06, couleurs: [0xfff6c8, 0xffffff], vitesse: [0.35, 0.05, 0.1], force: 0.8 }));
+    s.add(chutes(34, { zone: [66, 12], centre: [6, -13], haut: 9, sol: 0.8, taille: 0.14, couleurs: [0xb8d84a, 0x7fbf3c], planent: true, attente: 2 }));
+    s.add(chutes(12, { zone: [1.6, 1.6], centre: [13.2, 0.4], haut: 9, taille: 0.08, couleurs: [0x8a6e5c, 0xa58a74], attente: 3, graine: 54 }));
+    s.add(rayons(Array.from({ length: 8 }, (_, i) => ({ x: -24 + i * 8 + r() * 4, y: 8.5, z: -10 - r() * 4, l: 1.8 + r() * 2, h: 14, incline: 0.42, force: 0.1 + r() * 0.08 }))));
+    // du lierre qui descend de la falaise et du mur
+    const li = []; for (let i = 0; i < 16; i++) li.push([FALAISE.x0 + 0.6 + i * 1.2, FALAISE.y1 - 0.2, 2.46, 1.5 + r() * 3.5]); for (const x of [MUR.x0 + 0.3, MUR.x1 - 0.4]) li.push([x, MUR.y1, 1.46, 2.5 + r() * 2]);
+    s.add(lierre(li));
+
     // Les pierres de Sacha
     s.add(pierre(PIERRE, { ry: 0.4, dessous: 0.5 }), pierre(PIERRE_BASSE, { ry: 1, dessous: 0.8 }), pierre(PIERRE_HAUTE, { ry: 2.2 }));
 
@@ -60,6 +74,7 @@ export class Prairie extends Niveau {
     boite(FALAISE, -0.8, 6.4, terre, 0.12, 0.4);
     a.ajouter(bloc(FALAISE.x1 - FALAISE.x0 + 0.2, 0.42, 6.6, 0.18, T.herbe), gazon, (FALAISE.x0 + FALAISE.x1) / 2 - 0.05, FALAISE.y1 - 0.21, -0.8);
     for (const x of PICS) a.ajouter(new THREE.ConeGeometry(0.42, 1.0, 24), acier, x, 0.48, 0);
+    for (const [x, z, q] of [[-10.5, -3.6, 1.1], [6.5, -4.4, 1.3]]) souche(a, x, H(x, z), z, q, x);
     a.ajouter(bloc(0.22, 2.6, 0.22, 0.04, T.bois), bois2, PANNEAU, FALAISE.y1 + 1.2, -0.9);
     s.add(a.finir());
     // herbe et fleurs en haut de la falaise

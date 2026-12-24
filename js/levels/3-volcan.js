@@ -4,6 +4,7 @@ import { mat, basic, mesh } from '../engine/materials.js';
 import { peindre, sculpter } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { instances, lave, panache, rochers, terrain, T } from '../models/decor.js';
+import { chutes, cristaux, flottants, gravats } from '../models/details.js';
 import { creerTambour } from '../models/personnages.js';
 
 // Niveau 3 — le volcan. Dans Scratch : 10 tambours arrivent de la droite,
@@ -83,6 +84,15 @@ export class Volcan extends Niveau {
     const pic = new THREE.CylinderGeometry(0.12, 1, 1, 14, 12); pic.translate(0, 0.5, 0);
     sculpter(pic, (v) => { const a = Math.atan2(v.z, v.x), k = 1 + 0.16 * Math.sin(a * 3 + v.y * 6) + 0.1 * Math.sin(a * 5 - v.y * 11); v.x *= k; v.z *= k; });
     s.add(instances(pic, mat(0x4c4664, { tex: 'falaise', relief: 2, roughness: 0.95 }), pics, { ombre: true }));
+
+    // Cailloux et cendres sur le chemin, cristaux de feu, bouts de roche qui tombent et braises qui montent
+    const gr = []; for (let i = 0; i < 520; i++) { const z = (r() < 0.5 ? -1 : 1) * (1.5 + r() * 1.2); gr.push({ x: -24 + r() * 48, y: 0.01, z: r() < 0.2 ? (r() - 0.5) * 3 : z, s: 0.025 + r() * r() * 0.12 }); }
+    s.add(gravats(gr, [0x4c4660, 0x37304a, 0x6a6280]));
+    const cr = []; for (let i = 0; i < 22; i++) { const x = -26 + r() * 52, devant = i % 4 === 0; cr.push({ x, y: devant ? -0.75 : -0.6, z: devant ? 4.3 + r() * 0.8 : -4.6 - r() * 9, s: devant ? 0.5 + r() * 0.3 : 0.8 + r() * 1.3, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5 }); }
+    s.add(cristaux(cr, 0xff3206, 0.22));
+    s.add(chutes(46, { zone: [40, 12], centre: [0, -7], haut: 13, sol: -0.7, taille: 0.17, couleurs: [0x2c2436, 0x574a66], attente: 1.5 }));
+    s.add(chutes(16, { zone: [26, 1.2], centre: [0, -2.1], haut: 12, taille: 0.09, couleurs: [0x3c3448, 0x6a5c78], attente: 4, graine: 53 }));
+    s.add(flottants(240, { zone: [46, 13, 26], centre: [0, 5.4, -9], taille: 0.075, couleurs: [0xffb040, 0xff4a14], vitesse: [0.5, 1.3, 0.2], danse: 0.5, scintille: 0.7, force: 1.6 }));
 
     // Gobo à gauche (comme dans Scratch : x = -205)
     s.add(this.hero.objet);

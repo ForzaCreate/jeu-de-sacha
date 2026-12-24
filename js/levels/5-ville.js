@@ -4,6 +4,7 @@ import { mat, basic, texCanvas } from '../engine/materials.js';
 import { Assemblage, bloc, sculpter, tour, tube } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { buissons, fanions, fleurs, immeuble, instances, volants, T } from '../models/decor.js';
+import { caisse, chutes, flottants, plante } from '../models/details.js';
 import { GEOS as G, creerZombie, creerBoss, creerSoleil } from '../models/personnages.js';
 
 // Difficulté du défi : c'est ici qu'on la règle.
@@ -117,6 +118,14 @@ export class Ville extends Niveau {
     const feuilles = []; for (let i = 0; i < 70; i++) feuilles.push({ x: -18 + r() * 36, y: r() < 0.3 ? 0.02 : 0.19, z: 5 + r() * 6, ry: r() * 6, rz: (r() - 0.5) * 0.5, s: 0.7 + r() * 0.6, c: [0xe08a2a, 0xc2502a, 0xe8c04a][(r() * 3) | 0] });
     for (const f of feuilles) if (f.y < 0.1) f.z = -4 + r() * 8;
     s.add(instances(new THREE.SphereGeometry(0.13, 8, 4).scale(1, 0.12, 0.55), mat(0xffffff, { roughness: 0.8 }), feuilles));
+    // Poubelles, boîte aux lettres, cageots de fruits, affiches, plantes devant les boutiques, lierre, feuilles qui volent
+    const vert = mat(0x2f6a4a, { metalness: 0.3, roughness: 0.5 }), jaune = mat(0xf2b81e, { roughness: 0.4 }), fruits = [0xe0402f, 0xff9a2a, 0x7ac040].map((c) => mat(c, { roughness: 0.4 }));
+    for (const x of [-26.5, -13.2, 1.8, 14.6, 27]) { a.ajouter(tour([[0.0001, 0], [0.3, 0], [0.36, 0.95], [0.4, 0.98], [0.38, 1.06], [0.25, 1.08], [0.22, 0.98], [0.0001, 0.9]], 20), vert, x, 0.17, -4.9); for (let k = 0; k < 8; k++) a.ajouter(bloc(0.05, 0.8, 0.03, 0.01), fer, x + Math.cos(k * 0.785) * 0.35, 0.62, -4.9 + Math.sin(k * 0.785) * 0.35, { ry: -k * 0.785 + Math.PI / 2 }); }
+    for (const x of [-17.6, 21.4]) { a.ajouter(bloc(0.85, 1, 0.55, 0.12), jaune, x, 1.35, -5.3); a.ajouter(bloc(0.55, 0.08, 0.04, 0.01), fer, x, 1.6, -5.02); a.ajouter(bloc(0.4, 0.75, 0.3, 0.04), fer, x, 0.5, -5.3); }
+    for (const [x, f] of [[-9.2, 0], [-8.1, 1], [10.2, 2], [11.3, 1]]) { caisse(a, x, 0.17, -5.5, 0.72, 0.1); for (let k = 0; k < 12; k++) a.ajouter(new THREE.SphereGeometry(0.115, 12, 9), fruits[f], x - 0.22 + (k % 4) * 0.15, 0.94 + (k > 8 ? 0.1 : 0), -5.7 + Math.floor(k / 4) * 0.2); }
+    for (const [x, g] of [[-21.4, 3], [-3.6, 4], [3.4, 5], [17.8, 6]]) plante(a, x, -5.4, { y: 0.17, h: 1.15, pot: [0xd8703f, 0xf2f4fa][g % 2], graine: g });
+    s.add(chutes(46, { zone: [52, 9], centre: [0, 0], haut: 11, sol: 0.05, taille: 0.13, couleurs: [0xe08a2a, 0xc2502a], planent: true, attente: 3 }));
+    s.add(flottants(110, { zone: [44, 9, 12], centre: [0, 4.6, 0], taille: 0.05, couleurs: [0xffe6b8, 0xffffff], vitesse: [0.4, 0.04, 0.05], force: 0.7 }));
     // Fanions de fête entre les lampadaires, et pigeons dans le ciel
     for (let i = 0; i < 7; i++) fanions(a, [-31.5 + i * 9, 4.4, -5.2], [-22.5 + i * 9, 4.4, -5.2], 14, [0xff4a5e, 0xffc93d, 0x3fa8f0, 0x5cc85a, 0xffffff], 0.55);
     s.add(volants(8, { oiseau: true, zone: [34, 4, 6], centre: [0, 13, -6], taille: 0.55, couleurs: [0xd8dde6, 0x9aa4b4], battement: 9, vitesse: 1 }));

@@ -5,6 +5,7 @@ import { Assemblage, bloc, sculpter, tour } from '../engine/formes.js';
 import { lumiereDe } from '../engine/ciel.js';
 import { alea } from '../engine/textures.js';
 import { instances, tableau, T } from '../models/decor.js';
+import { flottants, plante, toiles } from '../models/details.js';
 import { GEOS as G, creerGiga } from '../models/personnages.js';
 
 // Niveau 2 — dans la maison (le décor « bibliothèque » du jeu de Sacha).
@@ -100,6 +101,15 @@ export class Maison extends Niveau {
       sculpter(g, (v) => { const h = (v.y + 1.95) / 3.9, serre = 1 - 0.32 * Math.exp(-((h - 0.38) ** 2) * 22); v.z = Math.sin(v.x * 34) * 0.075; v.x = v.x * serre + k * (1 - serre) * 0.42; });
       a.ajouter(g, mat(0x2f7f86, { tex: 'tissu', side: THREE.DoubleSide, roughness: 0.9 }), 4.9 + k * 1.75, 4.65, -6.5);
     }
+    // Des livres qui traînent, une plante, une toile d'araignée dans le coin, et la poussière dans la lumière
+    const dos = [0xc0392f, 0x2f7f86, 0xe0a83e, 0x4a5fb0, 0x5a9a4a].map((c) => mat(c, { roughness: 0.6 })), page = mat(0xfff6e2);
+    const livre = (x, y, z, ry, k) => { a.ajouter(bloc(0.62, 0.05, 0.86, 0.015), dos[k], x, y + 0.025, z, { ry }); a.ajouter(bloc(0.56, 0.1, 0.8, 0.01), page, x, y + 0.1, z, { ry }); a.ajouter(bloc(0.62, 0.05, 0.86, 0.015), dos[k], x, y + 0.17, z, { ry }); };
+    for (let i = 0; i < 5; i++) livre(-6.6, i * 0.2, -4.9, 0.3 + i * 0.5, i); for (let i = 0; i < 3; i++) livre(11.4, i * 0.2, -1.5, 1 + i * 0.4, 4 - i);
+    livre(-5.4, 0, -3.4, 1.1, 1); livre(7.6, 0, -4.6, 0.5, 0);
+    for (const k of [-1, 1]) a.ajouter(bloc(0.5, 0.03, 0.66, 0.01), page, -8.2 + k * 0.24, 0.08, -2.2, { rz: k * 0.16 }); // un livre ouvert
+    plante(a, -11.6, 3.2, { h: 1.7, pot: 0xd8703f });
+    s.add(toiles([[-12.8, 8.5, -6.9, 2.4], [12.8, 8.5, -6.85, 2, -Math.PI / 2]]));
+    s.add(flottants(90, { zone: [18, 6, 9], centre: [2, 3.2, -1], taille: 0.035, couleurs: [0xffe6b0, 0xffffff], vitesse: [0.06, 0.04, 0.03], force: 0.8 }));
     // Rayon de soleil qui traverse la pièce, avec des poussières qui flottent
     const texRayon = texCanvas(64, 128, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, 'rgba(255,240,200,.55)'); d.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = d; g.fillRect(0, 0, w, h); });
     for (let i = 0; i < 3; i++) {

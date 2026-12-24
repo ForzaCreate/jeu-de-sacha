@@ -23,7 +23,7 @@ export class Ninja extends Immeuble {
 
   creer() {
     const s = this.scene;
-    this.creerPiece({ trous: [{ x: -1, l: 8, y0: 2, y1: 6.2 }, { x: 15, l: 6, y0: 2, y1: 6.2 }] });
+    this.creerPiece({ meubles: [['paysage', -7.4], ['etagere', -11], ['plante', -13.6], ['affiche', 5], ['classeur', 6.6], ['eau', 8.9], ['paysage', 9], ['horloge', -7.4], ['plante', 11.2], ['plante', -5.6]], trous: [{ x: -1, l: 8, y0: 2, y1: 6.2 }, { x: 15, l: 6, y0: 2, y1: 6.2 }] });
     this.ville.position.y = -14;
     const a = new Assemblage(), bois = mat(0xa8713c, { tex: 'bois', relief: 1.3 }), r = alea(3);
     for (const k of [-1, 1]) { a.ajouter(bloc(2.6, 1.1, 0.14, 0.04, T.bois), bois, BAC, 0.55, -1 + k * 0.75); a.ajouter(bloc(0.14, 1.1, 1.6, 0.04, T.bois), bois, BAC + k * 1.25, 0.55, -1); }

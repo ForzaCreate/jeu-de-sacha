@@ -97,7 +97,8 @@ export function creerGobo() {
 
   // Petites jambes, avec des pieds bien ronds
   const geoPied = forme('gobo-pied', () => peindre(new THREE.SphereGeometry(1, 20, 14), (v, c) => c.copy(OR).lerp(ORANGE, 0.25)));
-  const piedG = groupe(modele, -0.16, 0.1, 0.02), piedD = groupe(modele, 0.16, 0.1, 0.02);
+  const pieds = groupe(modele);         // les deux pieds, qui s'inclinent ensemble dans les pentes
+  const piedG = groupe(pieds, -0.16, 0.1, 0.02), piedD = groupe(pieds, 0.16, 0.1, 0.02);
   for (const p of [piedG, piedD]) {
     piece(p, geoPied, peau, [0, 0.06, 0], [0.075, 0.12, 0.075], [0, 0, 0], trait);
     piece(p, geoPied, peau, [0, -0.03, 0.045], [0.095, 0.068, 0.135], [0, 0, 0], trait);
@@ -110,8 +111,11 @@ export function creerGobo() {
     objet: racine, ombre: sh, taille: TAILLE_GOBO,
     rayon: 0.5 * TAILLE_GOBO, hauteur: 1.5 * TAILLE_GOBO,
     etonne(oui) { sourire.visible = !oui; boucheO.visible = oui; yeux.scale.setScalar(oui ? 1.12 : 1); },
-    anim(dt, { vitesse = 0, enLair = false, vy = 0 } = {}) {
+    // pente devant lui et sur le côté : ses pieds se posent à plat sur la colline, au lieu de rentrer dedans
+    anim(dt, { vitesse = 0, enLair = false, vy = 0, pente = 0, devers = 0 } = {}) {
       t += dt * (6 + vitesse * 1.6);
+      const doux = Math.min(1, dt * 14);
+      pieds.rotation.x += (-Math.atan(pente) - pieds.rotation.x) * doux; pieds.rotation.z += (Math.atan(devers) - pieds.rotation.z) * doux;
       // Gobo cligne des yeux de temps en temps
       clin -= dt; if (clin < -0.13) clin = 1.8 + Math.random() * 3;
       yeux.scale.y = clin < 0 ? 0.12 : yeux.scale.x;
