@@ -6,9 +6,9 @@ import { creerBalle, creerPistolet } from '../models/objets.js';
 const MONSTRES = 30;                      // tous à toucher, une balle chacun
 const ENSEMBLE = 5;                       // jamais plus que ça en même temps
 const ENTRE = [2, 1.15];                  // secondes entre deux arrivées, au début et à la fin
-const VITESSE = [2.3, 3.6];               // vitesse des monstres, au début et à la fin
+const VITESSE = [2.8, 4.3];               // vitesse des monstres, au début et à la fin
 const SAUT = 3, HAUTEUR = 1.9, DUREE = 0.8;   // ils sautent toutes les 3 secondes
-const BALLE = 30, RECHARGE = 0.22;
+const BALLE = 26, RECHARGE = 0.22;
 const TAILLE = 0.72;                      // assez petits pour que Gobo puisse sauter par-dessus
 const COULEURS = [0x5a3a86, 0x2f7a5a, 0x8a2f4a, 0x3a4a96, 0x8a5a2a];
 
