@@ -115,8 +115,8 @@ export class Volcan extends Niveau {
   }
 
   lancerTambour() {
-    // Les premiers tambours vont un peu moins vite, puis comme dans Scratch (tout l'écran en 1 s).
-    this.dureeTraversee = Math.max(1.0, 1.6 - this.passes * 0.07);
+    // Secondes pour traverser l'écran : doux pour un débutant, puis un peu plus vite à chaque tambour (dans Scratch : 1 s).
+    this.dureeTraversee = Math.max(1.5, 2.1 - this.passes * 0.07);
     this.tambour.objet.position.set(10.5, 0, this.hero.pos.z);
     this.tambour.objet.visible = true;
     this.enRoute = true;
