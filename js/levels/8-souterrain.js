@@ -5,7 +5,7 @@ import { mat, mesh, ombre } from '../engine/materials.js';
 import { Assemblage, bloc } from '../engine/formes.js';
 import { alea } from '../engine/textures.js';
 import { halo, lave, pierre, T } from '../models/decor.js';
-import { champignons, chaine, chutes, cristaux, flammes, flottants, gravats, lanterne, os, racines, tonneau, toiles, caisse } from '../models/details.js';
+import { chaine, chutes, cristaux, flammes, flottants, gravats, lanterne, os, racines, tonneau, toiles, caisse } from '../models/details.js';
 import { creerGiga } from '../models/personnages.js';
 import { creerBoulePics } from '../models/objets.js';
 
@@ -100,7 +100,7 @@ export class Souterrain extends Niveau {
     this.regarder(null);
   }
 
-  // Une vraie vieille mine : poutres, lanternes, chaînes, tonneaux, os, cristaux, champignons qui brillent,
+  // Une vraie vieille mine : poutres, lanternes, chaînes, tonneaux, os, cristaux de roche qui scintillent,
   // et surtout de la terre qui tombe du plafond.
   detailler(a, r) {
     const s = this.scene, poutre = mat(0x7a5232, { tex: 'bois', relief: 1.8, roughness: 0.95 }), lampes = [];
@@ -120,10 +120,17 @@ export class Souterrain extends Niveau {
     for (let x = -19.4; x < TROU - 0.6; x += 1.15) a.ajouter(bloc(0.34, 0.09, 1.35, 0.03, T.bois), poutre, x, 0.05, -1.95, { ry: (r() - 0.5) * 0.1 });
 
     const cr = (n, f) => Array.from({ length: n }, () => ({ ry: r() * 6, ...f() }));
-    s.add(cristaux(cr(15, () => ({ x: -19 + r() * 30, y: -0.05, z: -3.7 + r() * 0.5, s: 0.45 + r() * 0.8, rx: 0.2, rz: (r() - 0.5) * 0.6 })), 0x3ac8ff));
-    s.add(cristaux(cr(12, () => ({ x: -20 + r() * 38, y: 1.6 + r() * 5.4, z: -4.5, s: 0.4 + r() * 0.7, rx: 1.2, rz: (r() - 0.5) * 1.4 })), 0xb45aff));
-    const ch = []; for (let i = 0; i < 17; i++) { const cx = -19 + r() * 29.6, devant = r() < 0.4; for (let k = 0; k < 4; k++) ch.push({ x: cx + (r() - 0.5) * 0.9, y: 0, z: (devant ? 1.55 : -3.3) + (r() - 0.5) * 0.6, s: devant ? 0.4 + r() * 0.45 : 0.7 + r() * 1.1, ry: r() * 6, rz: (r() - 0.5) * 0.35 }); }
-    s.add(champignons(ch, 0x22b89a, 0.25));
+    // au fond, le long du mur, au plafond et tout petits devant : jamais assez grands pour cacher les boules
+    const sol = (n, t, u) => cr(n, () => ({ x: -19.4 + r() * 30.2, y: -0.04, z: -3.9 + r() * 0.8, s: t + r() * r() * u, rx: 0.1, rz: (r() - 0.5) * 0.35 }));
+    const mur = (n) => cr(n, () => ({ x: -20 + r() * 38, y: 1.4 + r() * 5.8, z: -4.7, s: 0.3 + r() * 0.42, rx: 1.15 + r() * 0.3, rz: (r() - 0.5) * 1.2 }));
+    const devant = (n) => cr(n, () => ({ x: -19 + r() * 29.4, y: -0.02, z: 1.5 + r() * 0.35, s: 0.16 + r() * 0.16, rz: (r() - 0.5) * 0.4 }));
+    const plafond = (n) => cr(n, () => ({ x: -19 + r() * 36, y: 8.55, z: -3.9 + r() * 1.6, s: 0.4 + r() * 0.5, rx: Math.PI, rz: (r() - 0.5) * 0.3 }));
+    const bleus = [...sol(24, 0.36, 0.7), ...mur(9), ...devant(8), ...plafond(5)], violets = [...sol(17, 0.34, 0.6), ...mur(17), ...devant(7), ...plafond(6)], blancs = [...sol(12, 0.28, 0.4), ...mur(7), ...devant(6)];
+    s.add(cristaux(bleus, 0x1e8cff, { graine: 91 }), cristaux(violets, 0x8f35ff, { graine: 131, lueur: 1.15 }), cristaux(blancs, 0xa8ccff, { graine: 171, lueur: 0.6, force: 0.14 }));
+    // la roche d'où ils sortent
+    const lit = [...bleus, ...violets, ...blancs].filter((p) => p.y < 0).flatMap((p) => Array.from({ length: 5 }, (_, k) => ({ x: p.x + Math.cos(k * 1.26) * 0.5 * p.s, y: -0.02, z: p.z + Math.sin(k * 1.26) * 0.42 * p.s, s: p.s * (0.16 + r() * 0.12), ry: r() * 6 })));
+    for (const p of [...bleus, ...violets, ...blancs]) if (p.y > 0 && p.y < 8) for (let k = 0; k < 6; k++) lit.push({ x: p.x + Math.cos(k * 1.05) * 0.4 * p.s, y: p.y + Math.sin(k * 1.05) * 0.4 * p.s, z: -4.62, s: p.s * (0.2 + r() * 0.12), ry: r() * 6, rx: r() * 6 });
+    s.add(gravats(lit, [0x6a4c54, 0x57404a, 0x7d5c5e]));
     const gr = []; for (let i = 0; i < 700; i++) { const z = r() < 0.3 ? 1.2 + r() * 0.75 : -0.8 - r() * 3.1; gr.push({ x: -19.8 + r() * 30.6, y: 0.01, z, s: 0.03 + r() * r() * 0.16 }); }
     s.add(gravats(gr, [0x9a8078, 0x6e5a5e, 0xb89a86]));
     s.add(toiles([[-19.9, 8.3, -3.4, 2.6], [-9, 7.3, -3.5, 1.4], [1.3, 7.3, -3.5, 1.5], [17.9, 8.3, -4.1, 2.4, -Math.PI / 2]]));
