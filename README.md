@@ -47,12 +47,16 @@ Puis l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » c
 13. **Les shurikens du ninja** : sauter par-dessus les shurikens, sortir des ronds rouges, puis dépasser le panneau.
 14. **À toi de lancer !** : prendre un shuriken avec 3, viser avec la souris, lancer avec le clic droit. Toucher le ninja 5 fois. On ne peut pas perdre.
 
-À la fin, l'écran « Bravo ! » revient. « Niveau supérieur » dit « Bientôt » en attendant la suite.
+L'écran « Bravo ! » revient, puis un petit film (Espace pour passer) : Gobo joue à une borne d'arcade, la machine bugue, et il rentre dans l'écran.
+
+15. **La mini flèche** : cliquer en haut ou en bas de l'écran pour diriger la flèche, sans toucher les lignes ni les pics, jusqu'au rond qui téléporte.
+
+Ensuite, on choisit son jeu. Les deux jeux sont en construction.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 14).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 15).
 
 ## Des graphismes qui s'adaptent au PC
 
