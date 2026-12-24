@@ -44,6 +44,21 @@ export class Hud {
   mire(oui) { $('mire').classList.toggle('cache', !oui); } // le rond et les traits quand on vise avec l'arc
   viseur(oui) { $('viseur').classList.toggle('cache', !oui); this.viseurActif = oui; }
 
+  // Des boutons au milieu d'une scène : [{ texte, fn, vert, coin }]. Un clic les fait disparaître. null = rien.
+  choix(liste) {
+    const c = $('choix');
+    c.innerHTML = '';
+    c.classList.toggle('cache', !liste);
+    c.classList.toggle('coin', !!liste && !!liste[0].coin);
+    for (const { texte, fn, vert } of liste || []) {
+      const b = document.createElement('button');
+      b.className = 'btn-petit grand' + (vert ? ' vert' : ''); b.textContent = texte;
+      b.onclick = () => { this.choix(null); fn(); };
+      c.appendChild(b);
+    }
+  }
+  choisir() { const b = $('choix').firstChild; if (b) b.click(); }           // touche Entrée = le premier bouton
+
   message(texte, duree = 1.6) {
     const m = $('message');
     m.textContent = texte;

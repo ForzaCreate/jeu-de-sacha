@@ -14,7 +14,8 @@ Le héros **Gobo** traverse une suite de scènes, et chaque scène est un nouvea
 | **Z** / **S** (ou flèches ↑ ↓) | aller vers le fond / vers l'avant (dans certaines scènes) |
 | **Espace** | sauter |
 | **N** | sauter d'un mur à l'autre (dans la prairie) |
-| **Clic droit** | viser avec l'arc (niveau 9) |
+| **Clic droit** | viser avec l'arc (niveau 9), lancer un shuriken (niveau 14) |
+| **3** | prendre un shuriken (niveau 14) |
 | **Clic de souris** | toucher Giga, les zombies et le boss, tirer avec l'arc, frapper avec l'épée |
 | **Échap** ou **P** | pause |
 | **M** | couper / remettre le son |
@@ -40,12 +41,18 @@ Puis l'écran cœur avec le score total : Giga est enfermée dans une cage. Troi
 10. **Le gros ogre** : prendre l'épée, frapper 25 fois (clic gauche), sauter quand la batte tape le sol, sortir du rond rouge ou être en l'air quand il retombe, puis dépasser le panneau.
 11. **Le duel avec Giga** : sauter par-dessus les balles de son pistolet-jouet et cliquer 45 fois sur elle.
 
-À la fin, l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » dit « Bientôt » en attendant la suite.
+Puis l'écran « Bravo ! » avec 3 étoiles. Le bouton « Niveau supérieur » continue l'aventure :
+
+12. **Le bureau** : aller jusqu'à l'ascenseur, tout au fond, et choisir Start. En haut, un ninja casse la fenêtre et assomme Gobo (les 3 canards !).
+13. **Les shurikens du ninja** : sauter par-dessus les shurikens, sortir des ronds rouges, puis dépasser le panneau.
+14. **À toi de lancer !** : prendre un shuriken avec 3, viser avec la souris, lancer avec le clic droit. Toucher le ninja 5 fois. On ne peut pas perdre.
+
+À la fin, l'écran « Bravo ! » revient. « Niveau supérieur » dit « Bientôt » en attendant la suite.
 
 Comme dans le jeu Scratch, une seule erreur = Game over. Le bouton **Mode facile** de l'écran titre donne 3 vies,
 et l'écran Game over permet de **réessayer le niveau** sans tout recommencer.
 
-Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 11).
+Astuce pour tester un niveau directement : ajouter `?niveau=3` à la fin de l'adresse (de 1 à 14).
 
 ## Des graphismes qui s'adaptent au PC
 

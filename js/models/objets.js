@@ -114,3 +114,25 @@ export function creerBalle() {
   for (const k of [-1, 0, 1]) a.ajouter(new THREE.CylinderGeometry(0.016, 0.016, 0.55, 6), basic(0xffffff), 0.75 + Math.abs(k) * 0.12, k * 0.14, 0, { rz: Math.PI / 2 });
   return a.finir();
 }
+
+// ---------------------------------------------------------------- NINJA
+// Shuriken : une étoile à quatre pointes, percée au milieu. Il tourne autour de z.
+export function creerShuriken(taille = 1) {
+  const s = new THREE.Shape(), trou = new THREE.Path();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 0.17 : 0.5; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  s.closePath(); trou.absarc(0, 0, 0.08, 0, Math.PI * 2); s.holes.push(trou);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 2 }).translate(0, 0, -0.025);
+  const m = new THREE.Mesh(geo, mat(0x3a4058, { metalness: 0.55, roughness: 0.3 }));
+  m.castShadow = true; m.scale.setScalar(taille);
+  return m;
+}
+
+// Le poignard du ninja : la poignée est à l'origine, la lame monte.
+export function creerPoignard() {
+  const a = new Assemblage(), lame = mat(0xd5dbea, { metalness: 0.8, roughness: 0.22 });
+  a.ajouter(bloc(0.13, 0.62, 0.05, 0.02), lame, 0, 0.42, 0);
+  a.ajouter(new THREE.ConeGeometry(0.066, 0.2, 4), lame, 0, 0.82, 0, { ry: Math.PI / 4, s: [1.3, 1, 0.5] });
+  a.ajouter(bloc(0.3, 0.07, 0.1, 0.02), mat(0xf0b93a, { metalness: 0.7, roughness: 0.3 }), 0, 0.1, 0);
+  a.ajouter(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 14), mat(0x2a2338), 0, -0.06, 0);
+  return a.finir();
+}

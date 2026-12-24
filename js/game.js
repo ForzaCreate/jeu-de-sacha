@@ -8,7 +8,7 @@ import { Rendu } from './engine/rendu.js';
 import { vent } from './engine/materials.js';
 import { transition } from './engine/transition.js';
 import { Hero } from './hero.js';
-import { NIVEAUX, PREMIERE_PARTIE } from './levels/index.js';
+import { NIVEAUX, PARTIES, PREMIERE_PARTIE } from './levels/index.js';
 import { Titre } from './scenes/titre.js';
 import { Victoire } from './scenes/victoire.js';
 import { Bravo } from './scenes/bravo.js';
@@ -83,8 +83,15 @@ export class Game {
     $('btn-accueil').onclick = () => { if (this.etat === 'victoire') this.afficherTitre(); };
     $('btn-rejouer').onclick = () => { if (this.etat === 'victoire') this.nouvellePartie(0); };
     $('btn-suivant').onclick = () => this.fuiteDeGiga();
-    $('btn-superieur').onclick = () => { this.audio.sfx('clic'); $('fin-bientot').classList.add('visible'); }; // la suite sera inventée par Sacha
+    $('btn-superieur').onclick = () => {
+      if (this.etat !== 'fin') return;
+      this.audio.sfx('clic');
+      if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
+      else $('fin-bientot').classList.add('visible');                      // la suite n'est pas encore construite
+    };
     $('btn-salon').onclick = () => { if (this.etat === 'fin') this.afficherTitre(); };
+    $('btn-entracte-salon').onclick = () => { if (this.etat === 'entracte') this.afficherTitre(); };
+    $('btn-entracte-suite').onclick = () => { if (this.etat === 'entracte') { this.audio.sfx('clic'); this.chargerNiveau(this.index + 1); } };
   }
 
   // ------------------------------------------------------------ scènes
@@ -93,6 +100,7 @@ export class Game {
     this.niveau = null;
     if (ancien) ancien.detruire();
     this.hud.viderBulles();
+    this.hud.choix(null);
     this.camera.position.set(0, 5, 10);
     const n = new Classe(this);
     this.fx = new Particules(n.scene);
@@ -106,7 +114,7 @@ export class Game {
   async afficherTitre() {
     this.etat = 'transition';
     await transition.fermer(0.4);
-    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-intro', 'ecran-pause']) montrer(e, false);
+    for (const e of ['ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-intro', 'ecran-pause']) montrer(e, false);
     this.hud.montrer(false);
     this.hud.viseur(false);
     await this.changerScene(Titre);
@@ -129,7 +137,7 @@ export class Game {
     if (this.etat === 'transition') return;
     this.etat = 'transition';
     await transition.fermer();
-    for (const e of ['ecran-titre', 'ecran-gameover', 'ecran-victoire', 'ecran-pause']) montrer(e, false);
+    for (const e of ['ecran-titre', 'ecran-gameover', 'ecran-victoire', 'ecran-fin', 'ecran-entracte', 'ecran-pause']) montrer(e, false);
     this.index = i;
     this.scoreDebutNiveau = this.score;
     const N = NIVEAUX[i];
@@ -143,8 +151,8 @@ export class Game {
     this.hud.viseur(false);
     $('intro-numero').textContent = `Niveau ${i + 1}`;
     // Le chemin des défis : ceux déjà réussis, celui d'aujourd'hui, ceux qui restent
-    const suite = i >= PREMIERE_PARTIE, debut = suite ? PREMIERE_PARTIE : 0;
-    $('intro-chemin').innerHTML = NIVEAUX.slice(debut, suite ? undefined : PREMIERE_PARTIE).map((L, q) => {
+    const debut = PARTIES.findLast((d) => d <= i), apres = PARTIES.find((d) => d > i);
+    $('intro-chemin').innerHTML = NIVEAUX.slice(debut, apres).map((L, q) => {
       const k = q + debut;
       return `<span class="${k < i ? 'fait' : k === i ? 'actuel' : 'avenir'}">${k < i ? '✅' : L.icone}</span>`;
     }).join('<i>›</i>');
@@ -195,9 +203,11 @@ export class Game {
       this.fx.jet(this.hero.pos.clone().setY(this.hero.pos.y + 2), { n: 30, couleurs: [0xffe14d, 0xff5d8f, 0x5dd6ff, 0xffffff], vitesse: 4 });
     }
     this.attendre(delai, () => {
-      if (this.index + 1 === PREMIERE_PARTIE) this.victoire();
-      else if (this.index + 1 < NIVEAUX.length) this.chargerNiveau(this.index + 1);
-      else this.fin();
+      const suivant = this.index + 1;
+      if (suivant === PREMIERE_PARTIE) this.victoire();
+      else if (suivant === NIVEAUX.length || PARTIES.includes(suivant)) this.fin();
+      else if (NIVEAUX[this.index].entracte) this.entracte();
+      else this.chargerNiveau(suivant);
     });
   }
 
@@ -262,7 +272,15 @@ export class Game {
     this.niveau.fuir(() => this.chargerNiveau(PREMIERE_PARTIE));
   }
 
-  // Le dernier niveau est réussi : l'écran « Bravo ! » avec les 3 étoiles.
+  // Une petite pause entre deux combats (idée de Sacha) : retourner au salon, ou la flèche pour continuer.
+  entracte() {
+    this.etat = 'entracte';
+    this.hud.montrer(false);
+    montrer('ecran-entracte', true);
+    this.audio.sfx('porte');
+  }
+
+  // Une partie de l'aventure est réussie : l'écran « Bravo ! » avec les 3 étoiles.
   async fin() {
     this.etat = 'transition';
     await transition.fermer();
@@ -309,6 +327,7 @@ export class Game {
     if (inp.pressed.has('KeyF')) $('fps').classList.toggle('cache');
     if (this.etat === 'intro' && (inp.pressed.has('Space') || inp.pressed.has('Enter'))) this.commencerDefi();
     if (this.etat === 'animation' && inp.pressed.has('Space')) this.niveau.passer();
+    if (this.etat === 'jeu' && inp.pressed.has('Enter')) this.hud.choisir();
     if (this.etat === 'titre' && inp.pressed.has('Enter')) $('btn-jouer').click();
 
     if (this.etat !== 'pause' && this.niveau) {
